@@ -1262,6 +1262,61 @@ for _old, _new in BLG_REPL:
 if 'id="ib-dmp-global-js"' not in html:
     html = html.replace("</head>", DMP_JS + "\n</head>", 1)
 
+# Studio dialog: scope to the sandbox editor, never the main chat.
+def studio_dialog(page):
+    start = page.index('async function gen(msgs)', page.index('var GEN_SYS=\'【造 APP】'))
+    end = page.index('function openPaste(', start)
+    s = page[start:end]
+    def swap(old, new):
+        nonlocal s
+        if s.count(old) != 1:
+            raise ValueError('Studio anchor changed: '+old[:50])
+        s = s.replace(old, new)
+    def section(a,b,new):
+        swap(s[s.index(a):s.index(b,s.index(a))],new)
+    swap('async function gen(msgs)', 'async function gen(msgs,discuss)')
+    swap('test,msgs,GEN_SYS,', "test,msgs,discuss?'你是水水，和用户讨论自制 APP 的需求、交互和视觉细节。结合已有方案回应，区分用户决定与提议，有必要时再追问。只用自然语言，不输出代码，不声称已生成。':GEN_SYS,")
+    swap('if(!t&&r&&r.k)', 'if(!discuss&&!t&&r&&r.k)')
+    swap('.blx-in textarea{flex:1;', '.blx-in textarea{min-width:0;flex:1;')
+    swap('.blx-send{flex:none;width:42px;', '.blx-send{flex:none;width:50px;font-size:14px;border-radius:14px;')
+    swap('height:42px;border-radius:50%;border:1px solid rgba(114,168,216,.5)', 'height:42px;border:1px solid rgba(114,168,216,.5)')
+    section('aria-label="发送"><svg','</button></div>', '>讨论</button><button class="blx-send" id="sxx-build" type="button">生成')
+    section("  ta.addEventListener('keydown'", "  ta.addEventListener('input'", """  ov.querySelector('#sxx-build').addEventListener('click',function(){send(ta.value,true)});
+""")
+    section('function ph()', '/* ── 页一', """function ph(){var ta=q1('#sxx-ta');if(ta)ta.placeholder='回车换行，点讨论或生成'}
+""")
+    swap('说一句要什么，我用执笔 API 写成一个小 APP，回复里直接试跑；喜欢就装到桌面，不对就接着说要改什么。','先点讨论聊方案，定好后直接点生成，也可以输入需求直接生成。生成后还能继续聊、继续改。')
+    # Keep the latest runnable version even after a long discussion.
+    swap('S.H=S.H.slice(-24);', 'var pin=lastCard();S.H=S.H.slice(-24);if(pin&&S.H.indexOf(pin)<0)S.H[0]=pin;')
+    section('async function send(text)', 'async function fix()', r"""async function send(text,build){
+  var q=String(text||'').trim();if(S.busy)return;
+  var card=lastCard(), history=S.H.slice(card?S.H.lastIndexOf(card)+1:0);
+  if(!q&&(!build||!history.some(function(m){return m.r==='u'}))){toast('先写点需求吧');return}
+  if(!helperCfg()){toast('先在执笔里选择可用的 API');return}
+  var msgs=[];
+  if(card)msgs.push({role:'user',content:'当前 APP：'+(card.desc||card.name)},
+    {role:'assistant',content:'```js\n'+card.code+'\n```'});
+  function append(role,t){
+    var prev=msgs[msgs.length-1];
+    if(prev&&prev.role===role)prev.content+='\n\n'+t;
+    else if(prev||role==='user')msgs.push({role:role,content:t})
+  }
+  history.forEach(function(m){if(m.t&&!/^出错了：/.test(m.t))append(m.r==='u'?'user':'assistant',m.t)});
+  if(q)append('user',q);
+  var desc=msgs[0].content;
+  if(build)append('user','按以上讨论中用户确认的需求'+(card?'修改':'生成')+' APP，以最新要求为准，只输出完整的 js 代码块。');
+  var ta=q1('#sxx-ta');if(ta){ta.value='';ta.style.height=''}
+  addMsg('u',q||'按讨论生成');
+  await runGen(msgs,build?(card?'mod':'new'):'talk',desc)}
+""")
+    swap("S.label=kind==='new'?", "S.label=kind==='talk'?'正在讨论……':kind==='new'?")
+    swap('if(sb)sb.disabled=true;', "if(sb)sb.disabled=true;var build=q1('#sxx-build');if(build)build.disabled=true;")
+    swap('if(b)b.disabled=false}', "if(b)b.disabled=false;var build=q1('#sxx-build');if(build)build.disabled=false}")
+    swap('var t=await gen(msgs);', "var t=await gen(msgs,kind==='talk');if(kind==='talk'){S.busy=false;clearWait();addMsg('a',t);return}")
+    return page[:start]+s+page[end:]
+
+html = studio_dialog(html)
+
 idx.write_text(html, encoding="utf-8")
 final_html = idx.read_text(encoding="utf-8")
 print("index.html patched:", tag in final_html and tag2 in final_html)
@@ -1269,7 +1324,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-studio1-fs4-dmp29-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1280,4 +1335,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-studio1-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
