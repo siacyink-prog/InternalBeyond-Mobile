@@ -84,6 +84,7 @@ var _TC_ICONS={
  search:_tcGlyph('M16 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0zM14 15l6 6'),
  img:_tcGlyph('M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h1'),
  users:_tcGlyph('M2 12l7-7 7 7-7 7zM12 9l3-3 7 7-7 7-3-3'),
+ clock:_tcGlyph('M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 7v5l4 2'),
  wrench:_tcGlyph('M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10')
 };
 function _tcIcon(kind,label){
@@ -92,6 +93,7 @@ function _tcIcon(kind,label){
  if(kind==='webSearch')return _TC_ICONS.search;
  if(kind==='imageGeneration')return _TC_ICONS.img;
  if(kind==='collabAgentToolCall')return _TC_ICONS.users;
+ if(kind==='sleep')return _TC_ICONS.clock;
  if(kind==='mcpToolCall'){
    if(label.indexOf('梦境库')===0)return _TC_ICONS.book;
    if(label.indexOf('心潮')===0)return _TC_ICONS.heart;
@@ -1224,7 +1226,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc6-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc7-fs4-dmp29-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1235,4 +1237,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc6-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc7-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)

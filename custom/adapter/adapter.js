@@ -44,7 +44,7 @@ const TC_RE = /⟦TC\|[^⟧]*⟧/g;
 const stripToolCards = (s) => (typeof s === "string" ? s.replace(TC_RE, "") : s);
 const tcClean = (v) => String(v ?? "").replace(/[|⟧⟦\n\r]/g, " ").trim().slice(0, 80);
 const MCP_FRIENDLY = { dreamvault: "梦境库", xinchao: "心潮", "galatea-garden": "Galatea 花园", cedar_toy: "Cedar", "telegram-stickers": "贴纸" };
-const TOOL_ITEM_TYPES = new Set(["mcpToolCall", "commandExecution", "fileChange", "webSearch", "dynamicToolCall", "imageGeneration", "collabAgentToolCall"]);
+const TOOL_ITEM_TYPES = new Set(["mcpToolCall", "commandExecution", "fileChange", "webSearch", "dynamicToolCall", "imageGeneration", "collabAgentToolCall", "sleep"]);
 function toolCardMarker(item, phase) {
   if (!item || !TOOL_ITEM_TYPES.has(item.type)) return null;
   let kind = item.type, label = "", detail = "";
@@ -71,6 +71,9 @@ function toolCardMarker(item, phase) {
   } else if (item.type === "collabAgentToolCall") {
     label = "子代理协作";
     detail = tcClean(item.tool || "");
+  } else if (item.type === "sleep") {
+    label = "计时等待";
+    detail = "等待中";
   }
   let status = "run";
   if (phase === "done") {
@@ -425,7 +428,10 @@ async function handleTestChat(body, res) {
     { r: "命令失败了，不过没关系。再联网搜一下。\n" },
     { r: "⟦TC|test4|run|webSearch|联网搜索|查询词不显示|⟧" },
     { r: "⟦TC|test4|ok|webSearch|联网搜索|查询词不显示|903⟧" },
-    { r: "搜到了。最后一项是文件修改。\n" },
+    { r: "搜到了。等一小会儿。\n" },
+    { r: "⟦TC|test5|run|sleep|计时等待|等待中|⟧" },
+    { r: "⟦TC|test5|ok|sleep|计时等待|等待中|30000⟧" },
+    { r: "等完了。最后一项是文件修改。\n" },
     { r: "⟦TC|test3|run|fileChange|修改文件|文件变更|⟧" },
     { r: "⟦TC|test3|ok|fileChange|修改文件|共 2 处变更|⟧" },
     { c: "查完了，记忆库里有这条记录。测试结束。" },
