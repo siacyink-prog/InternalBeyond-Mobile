@@ -43,16 +43,16 @@ if tag2 not in html:
 
 # ---- ib-toolcards v1: render adapter tool-card markers as TG-style cards ----
 TC_CSS = """<style id="ib-toolcards-css">
-.tc-line{display:flex;align-items:center;gap:7px;padding:2px 2px;margin:2px 0;font-size:.84rem;line-height:1.5;color:var(--think,#51678f);cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent}
-.tc-line:active{background:rgba(120,155,210,.12)}
-.tc-ic{display:inline-flex;flex:none;width:15px;height:15px;opacity:.85}
-.tc-ic svg{width:15px;height:15px}
+ .tc-line{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:.76rem;line-height:1.45;color:inherit;cursor:pointer}
+.tc-line:active{opacity:.65}
+.tc-ic{display:flex;flex:none;opacity:.9}
+.tc-ic svg{width:14px;height:14px;stroke:currentColor;fill:none}
 .tc-line.st-run .tc-ic{animation:tcardPulse 1.1s ease-in-out infinite}
-.tc-line.st-err{color:#b5504f}
-.tc-name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tc-dur{font-size:.72rem;opacity:.7;flex:none}
-.tc-st{font-size:.72rem;opacity:.8;flex:none}
-.tc-det{padding:1px 2px 4px 24px;font-size:.74rem;opacity:.8;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.tc-line.st-run .tc-ic{animation:none}}
+.tc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+.tc-dur,.tc-st{font-size:.7rem;opacity:.72;flex:none}
+.tc-line.st-err .tc-st{font-weight:700;opacity:1;text-decoration:underline dotted}
+.tc-det{padding:0 0 4px 20px;font-size:.72rem;opacity:.85;overflow-wrap:anywhere;line-height:1.5}
 .tc-txt{white-space:pre-wrap;word-break:break-word}
 .tc-ops{margin-top:2px}
 @keyframes tcardPulse{0%,100%{opacity:.35}50%{opacity:1}}
@@ -70,18 +70,21 @@ TC_JS = r"""<script id="ib-toolcards-js">
 try{
 var TC_RE=/⟦TC\|([^|⟧]*)\|([^|⟧]*)\|([^|⟧]*)\|([^|⟧]*)\|([^|⟧]*)\|([^⟧]*)⟧/g;
 function _tcEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function _tcGlyph(path){
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+}
 var _TC_ICONS={
- book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
- heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 6.1a5 5 0 1 1 7.5 6.5z"/></svg>',
- flower:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5c1.8 2 1.8 4.5 0 6.5-1.8-2-1.8-4.5 0-6.5zM12 21.5c-1.8-2-1.8-4.5 0-6.5 1.8 2 1.8 4.5 0 6.5zM2.5 12c2-1.8 4.5-1.8 6.5 0-2 1.8-4.5 1.8-6.5 0zM21.5 12c-2 1.8-4.5 1.8-6.5 0 2-1.8 4.5-1.8 6.5 0z"/></svg>',
- leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19C5 10 12 4 20 4c0 8-5 15-14 15"/><path d="M5 19c3-6 7-9 11-11"/></svg>',
- smile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>',
- term:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></svg>',
- pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
- search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
- img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg>',
- users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 14.9c1.6.7 2.5 2.2 2.5 4.1"/></svg>',
- wrench:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>'
+ book:_tcGlyph('M3 4l9 3 9-3v13l-9 3-9-3zM12 7v13'),
+ heart:_tcGlyph('M12 20L2 10l2-5h5l3 3 3-3h5l2 5z'),
+ flower:_tcGlyph('M12 2l4 6 6 4-6 4-4 6-4-6-6-4 6-4zM12 10l2 2-2 2-2-2z'),
+ leaf:_tcGlyph('M12 2L3 18h18zM12 12v10'),
+ smile:_tcGlyph('M3 3h18v12l-6 6H3zM15 21v-6h6M8 9h1m5 0h1'),
+ term:_tcGlyph('M3 5h18v14H3zM7 9l3 3-3 3m6 0h4'),
+ pen:_tcGlyph('M4 16L17 3l4 4L8 20H4zM14 6l4 4M13 20h8'),
+ search:_tcGlyph('M16 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0zM14 15l6 6'),
+ img:_tcGlyph('M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h1'),
+ users:_tcGlyph('M2 12l7-7 7 7-7 7zM12 9l3-3 7 7-7 7-3-3'),
+ wrench:_tcGlyph('M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10')
 };
 function _tcIcon(kind,label){
  if(kind==='commandExecution')return _TC_ICONS.term;
@@ -164,11 +167,33 @@ function _tcLegacyBody(el){
  el.innerHTML=html;
  _tcBindLines(el);
 }
+// Older subscriptions placed tool markers in the answer instead of thinking.
+function _tcFoldBody(el){
+ var row=el.closest('.mrow.ai'),lines=el.querySelectorAll('.tc-line');
+ if(!row||!lines.length||typeof window.thinkWrapEl!=='function')return;
+ var wrap=row.querySelector(':scope > .think:not(.sec)');
+ if(!wrap){wrap=window.thinkWrapEl('',false);row.prepend(wrap)}
+ var b=wrap.querySelector('.think-b');
+ if(!b)return;
+ wrap.style.display='';
+ lines.forEach(function(line){
+   var det=line.nextElementSibling;
+   if(!det||!det.classList.contains('tc-det'))return;
+   var old=Array.from(b.querySelectorAll('.tc-line')).find(function(x){return x.dataset.tcid===line.dataset.tcid});
+   if(!old){b.append(line,det);return}
+   if(old.classList.contains('st-run')&&!line.classList.contains('st-run')){
+     var prev=old.nextElementSibling;
+     if(prev&&prev.classList.contains('tc-det'))prev.replaceWith(det);
+     old.replaceWith(line);
+   }else{line.remove();det.remove()}
+ });
+ _tcBindLines(b);
+}
 function _tcScan(){
  var bs=document.querySelectorAll('#cv-msgs .think-b');
  for(var i=0;i<bs.length;i++)_tcTransformThink(bs[i]);
  var ms=document.querySelectorAll('#cv-msgs .m-text');
- for(var j=0;j<ms.length;j++)_tcLegacyBody(ms[j]);
+ for(var j=0;j<ms.length;j++){_tcLegacyBody(ms[j]);_tcFoldBody(ms[j])}
  var all=document.querySelectorAll('#conv-list .cv-row, .chat-row, .conv-row');
  for(var k=0;k<all.length;k++){
    var t=all[k].textContent||'';
@@ -1199,7 +1224,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc5-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc6-fs4-dmp29-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1210,4 +1235,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc5-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc6-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
