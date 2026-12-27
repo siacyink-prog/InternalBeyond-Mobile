@@ -1,0 +1,13 @@
+.env
+.env.*
+*.keystore
+*.jks
+*.apk
+*.idsig
+*.bak*
+__pycache__/
+node_modules/
+site/
+*.tar.gz
+pass.txt
+local.properties
