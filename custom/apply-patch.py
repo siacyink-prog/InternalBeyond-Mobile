@@ -60,6 +60,12 @@ TC_CSS = """<style id="ib-toolcards-css">
 #cv-msgs .ws-op-card::before{display:none}
 #cv-msgs .ws-op-card .ws-op-text{font-size:.84rem}
 #cv-msgs .ws-op-card .ws-op-detail{padding-left:24px}
+/* tc9: streaming think area is natively open with max-height:none and repainted
+   full-text every frame — cap it to a small tail window while live (JS pins
+   scroll to bottom) so it stops exploding; user tap (tk-tap) uncaps it,
+   done state keeps IB's native auto-collapse. */
+#cv-msgs .think.tk-live:not(.tk-tap) .think-b{max-height:5.4em;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 1.6em);mask-image:linear-gradient(to bottom,transparent 0,#000 1.6em);transition:max-height .35s ease}
+@media(prefers-reduced-motion:reduce){#cv-msgs .think.tk-live:not(.tk-tap) .think-b{transition:none}}
 </style>"""
 if 'id="ib-toolcards-css"' not in html:
     assert "</head>" in html
@@ -155,6 +161,9 @@ function _tcTransformThink(b){
  var raw=b.textContent||'';
  if(raw.indexOf('⟦TC|')!==-1){b.innerHTML=_tcRenderRaw(raw);_tcBindLines(b)}
  _tcMoveOps(b);
+ /* tc9: live capped window follows the tail (latest tool row / note line) */
+ var w=b.closest?b.closest('.think'):null;
+ if(w&&w.classList.contains('tk-live')&&!w.classList.contains('tk-tap')){try{b.scrollTop=b.scrollHeight}catch(e){}}
 }
 function _tcLegacyBody(el){
  var html=el.innerHTML;
@@ -1250,7 +1259,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc8-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-fs4-dmp29-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1261,4 +1270,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc8-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
