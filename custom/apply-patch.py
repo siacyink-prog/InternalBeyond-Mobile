@@ -299,6 +299,16 @@ for _old8, _new8 in _TC8_RESCUE:
     assert html.count(_old8) == 1, 'tc8 anchor count != 1: ' + _old8[:60]
     html = html.replace(_old8, _new8, 1)
 
+# ---- stk30: raise sticker preset cap 10 -> 30 ----
+# Single upstream constant PMAX drives upload guard, count display, add cell
+# and the prompt-injection slice. Current preset's name/desc/use list is
+# injected into the system prompt, so 30 (not 50) keeps worst-case token
+# cost bounded; help texts hardcode the number separately (3 places).
+assert html.count("PMAX=10") == 1, "stk PMAX anchor count != 1"
+html = html.replace("PMAX=10", "PMAX=30", 1)
+assert html.count("每套最多 10 枚") == 3, "stk help text count != 3"
+html = html.replace("每套最多 10 枚", "每套最多 30 枚")
+
 
 # ---- ib-filesend v1: send audio / binary files to veyan adapter ----
 def _fsrep(old, new, tag):
@@ -1259,7 +1269,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp29-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1270,4 +1280,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
