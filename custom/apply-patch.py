@@ -255,6 +255,7 @@ function _tcInstallMd(){
 }
 _tcInstallMd();
 function _tcStrip(s){return String(s==null?'':s).replace(/⟦TC\|[^⟧]*⟧/g,'')}
+window._tcMarkersOnly=function(s){var m=String(s==null?'':s).match(/⟦TC\|[^⟧]*⟧/g);return m?m.join(''):''};
 var _tcOrigPrev=window._msgPreview;
 if(typeof _tcOrigPrev==='function'&&!_tcOrigPrev._tcWrapped){var wp=function(m){return _tcStrip(_tcOrigPrev(m))};wp._tcWrapped=true;window._msgPreview=wp}
 var _tcOrigStrip=window._mdStrip;
@@ -265,6 +266,29 @@ if(typeof _tcOrigStrip==='function'&&!_tcOrigStrip._tcWrapped){var ws2=function(
 if 'id="ib-toolcards-js"' not in html:
     assert "</head>" in html
     html = html.replace("</head>", TC_JS + "\n</head>", 1)
+
+# ---- tc8: rescue tool markers in thinkNote （纸条） mode ----
+# IB note mode drops provider reasoning_content wholesale ("纸条写法只放纸条，
+# 服务商自带的思考不放"), and adapter tool markers ride reasoning_content,
+# so every tool row vanished when thinkNote was on. Keep IB's note thinking,
+# but prepend only the markers extracted from the dropped reasoning stream.
+_TC8_RESCUE = [
+    # streaming live paint
+    ("onDelta(_mk8.put(p.reply),_mk8.put(p.thinking))",
+     "onDelta(_mk8.put(p.reply),(window._tcMarkersOnly?window._tcMarkersOnly(ak):'')+_mk8.put(p.thinking))"),
+    # streaming final
+    ("if(_noteM){const p=_parseNoteM(at);ak=p.thinking;at=p.reply}",
+     "if(_noteM){const p=_parseNoteM(at);ak=(window._tcMarkersOnly?window._tcMarkersOnly(ak):'')+p.thinking;at=p.reply}"),
+    # non-streaming anthropic helper
+    ("if(_noteM){var p=_parseNoteM(t);return [p.reply,p.thinking]}",
+     "if(_noteM){var p=_parseNoteM(t);return [p.reply,(window._tcMarkersOnly?window._tcMarkersOnly(k):'')+p.thinking]}"),
+    # non-streaming final
+    ("if(_noteM){const p=_parseNoteM(full.t||'');full.k=p.thinking;full.t=p.reply}",
+     "if(_noteM){const p=_parseNoteM(full.t||'');full.k=(window._tcMarkersOnly?window._tcMarkersOnly(full.k||''):'' )+p.thinking;full.t=p.reply}"),
+]
+for _old8, _new8 in _TC8_RESCUE:
+    assert html.count(_old8) == 1, 'tc8 anchor count != 1: ' + _old8[:60]
+    html = html.replace(_old8, _new8, 1)
 
 
 # ---- ib-filesend v1: send audio / binary files to veyan adapter ----
@@ -1226,7 +1250,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc7-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc8-fs4-dmp29-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1237,4 +1261,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc7-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc8-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
