@@ -455,7 +455,7 @@ if 'id="ib-filesend-js"' not in html:
 
 # ---- ib-dmp-global v1: Dear My Poison true-global beautification layer ----
 DMP_JS = r"""<script id="ib-dmp-global-js">
-/* ib-dmp-global v30 (v29 + dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
+/* ib-dmp-global v31 (v30 + bubble scheme stale-css fix: editing a library scheme in Bubble Lab only repainted the lab preview (adjLive/tgSave never re-ran _pfApply), so chat kept the old per-TA ib-blpf-css colors until re-entering the conversation -- set bright in lab, still dark in chat. check() now re-runs _pfApply for the open conversation each pass (idempotent, textContent only rewritten on change), and fixSide also judges the actual computed text color with a latch so dark-on-dark is caught even when the intended scheme text color looks readable on paper; v30 dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
    Pink recoloring follows the Dear My Poison skin (sbx_skin) exactly as v18.
    v20 decouples the bubble-readability fixes from the skin: segmented-bubble
    scheme sync, bold --tx alignment and bg/text pairing correction now run
@@ -644,17 +644,32 @@ function intendedTextLum(user){
  }catch(e){}
  return document.body.classList.contains('theme-infernal')?0.95:0.12;
 }
-var fixStreak={a:0,u:0};
+var fixStreak={a:0,u:0},fixLatch={a:null,u:null};
 function fixSide(sels,clsL,clsD,user,key){
  var body=document.body,els=[];
  for(var i=0;i<sels.length;i++){var q=document.querySelector(sels[i]);if(q&&q.offsetParent)els.push(q)}
- if(!els.length){body.classList.remove(clsL);body.classList.remove(clsD);fixStreak[key]=0;return}
+ if(!els.length){body.classList.remove(clsL);body.classList.remove(clsD);fixStreak[key]=0;fixLatch[key]=null;return}
  var segs=els.filter(function(e){return e.classList&&e.classList.contains('bs-seg')});
  if(segs.length)els=segs;
  var lt=intendedTextLum(user),bad=null;
  for(var j=0;j<els.length;j++){
   var lb=effBgLum(els[j]);
   if(Math.abs(lt-lb)<0.35){bad=lb;break}
+ }
+ /* v31: intended scheme text may look readable while the rendered text
+    is not (stale per-TA css, unset tc falling back to global ink).
+    Judge the actual computed color too; latch on the bg luminance so
+    applying the fix (which changes computed color) does not oscillate. */
+ if(bad===null){
+  var lb0=effBgLum(els[0]);
+  if(fixLatch[key]!==null&&Math.abs(lb0-fixLatch[key])<=0.12)bad=fixLatch[key];
+  else{
+   fixLatch[key]=null;
+   if(!body.classList.contains(clsL)&&!body.classList.contains(clsD)){
+    var ac=parseRGB(getComputedStyle(els[0]).color);
+    if(ac&&Math.abs(lum(ac)-lb0)<0.3){bad=lb0;fixLatch[key]=lb0}
+   }
+  }
  }
  if(bad===null){
   fixStreak[key]++;
@@ -763,6 +778,10 @@ async function check(){
   if(document.body)document.body.classList.toggle('dmp-global',on);
   syncBars(on);
   ensureStyle();
+  /* v31: lab edits to a library scheme never re-ran _pfApply, leaving
+     stale per-TA bubble css in chat. Regenerate it for the open
+     conversation; _pfApply only rewrites textContent on change. */
+  try{if(window._pfApply&&typeof _activeCfg!=='undefined'&&_activeCfg&&_activeCfg.id&&document.body.classList.contains('on-conv'))window._pfApply(_activeCfg.id)}catch(e){}
   var seg=schemeSegCss(),bubKey=segHash(seg);
   if(bubKey!==curBubKey){curBubKey=bubKey;bubStyleEl.textContent=bubfixCss()+seg}
   if(on){
@@ -782,7 +801,7 @@ function boot(){check();setInterval(check,1500);document.addEventListener('visib
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-/* ---- ib-dash v30: quota (weekly + 5-hour) + today-burn dashboard (ring float + floating card) ----
+/* ---- ib-dash v31: quota (weekly + 5-hour) + today-burn dashboard (ring float + floating card) ----
    Home widget card in #sb-desk, toggleable chat float, settings card.
    Data: GET /v1/stats on the veyan adapter, key reused from IB's own
    apiConfigs record (already on this device; never copied elsewhere). */
@@ -1289,7 +1308,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp30-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp31-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1300,4 +1319,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp30-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp31-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
