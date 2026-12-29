@@ -208,7 +208,7 @@ def patch(site):
     page, worker = site/'index.html', site/'ib-sw.js'
     html, sw = page.read_text(), worker.read_text()
     anchor = 'async function genReply(cfg,internalCtx){'
-    call = 'const r=await callAIC(cfg,hist,sys,onDelta,myAc.signal,Object.assign({},pa,{_cxk:myKey,_srchLog:_srchLog,_onSrch:_onSrch}));'
+    call = 'const r=await callAIC(_incM?_incCfgM(cfg):cfg,hist,sys,onDelta,myAc.signal,Object.assign({},pa,{_cxk:myKey,_srchLog:_srchLog,_onSrch:_onSrch}));'
     cache = "const IB_CACHE='"
     if '/* IB Mirror v1.' in html and cache+'mirror1-' in sw:
         return
