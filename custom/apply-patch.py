@@ -455,7 +455,7 @@ if 'id="ib-filesend-js"' not in html:
 
 # ---- ib-dmp-global v1: Dear My Poison true-global beautification layer ----
 DMP_JS = r"""<script id="ib-dmp-global-js">
-/* ib-dmp-global v31 (v30 + bubble scheme stale-css fix: editing a library scheme in Bubble Lab only repainted the lab preview (adjLive/tgSave never re-ran _pfApply), so chat kept the old per-TA ib-blpf-css colors until re-entering the conversation -- set bright in lab, still dark in chat. check() now re-runs _pfApply for the open conversation each pass (idempotent, textContent only rewritten on change), and fixSide also judges the actual computed text color with a latch so dark-on-dark is caught even when the intended scheme text color looks readable on paper; v30 dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
+/* ib-dmp-global v32 (v31 + frame-skin bg restore: dark frame fill no longer overrides explicit bright scheme bg (border-image fill dropped, frame keeps border art), frameFillLum single-quote tolerant, unparseable frame makes no pairing verdict; v31 bubble scheme stale-css fix: editing a library scheme in Bubble Lab only repainted the lab preview (adjLive/tgSave never re-ran _pfApply), so chat kept the old per-TA ib-blpf-css colors until re-entering the conversation -- set bright in lab, still dark in chat. check() now re-runs _pfApply for the open conversation each pass (idempotent, textContent only rewritten on change), and fixSide also judges the actual computed text color with a latch so dark-on-dark is caught even when the intended scheme text color looks readable on paper; v30 dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
    Pink recoloring follows the Dear My Poison skin (sbx_skin) exactly as v18.
    v20 decouples the bubble-readability fixes from the skin: segmented-bubble
    scheme sync, bold --tx alignment and bg/text pairing correction now run
@@ -577,15 +577,15 @@ function frameFillLum(cs,base){
   var m=/url\("data:image\/svg\+xml;charset=utf-8,([^"]+)"\)/.exec(src)||/url\("data:image\/svg\+xml,([^"]+)"\)/.exec(src);
   if(!m)return null;
   var svg=decodeURIComponent(m[1]);
-  var fills=[],re=/fill\s*[:=]\s*"?([^";\s>]+)/g,mm;
+  var fills=[],re=/fill\s*[:=]\s*["']?([^"';\s>]+)/g,mm;
   while((mm=re.exec(svg))){var c=parseRGBA(mm[1]);if(c)fills.push(c)}
-  var stops=[],sre=/stop-color\s*[:=]\s*"?([^";\s>]+)/g,sm;
+  var stops=[],sre=/stop-color\s*[:=]\s*["']?([^"';\s>]+)/g,sm;
   while((sm=sre.exec(svg))){var sc=parseRGBA(sm[1]);if(sc)stops.push(sc)}
   if(!fills.length&&!stops.length)return null;
   var best=null,bestScore=-1;
   var tagRe=/<(rect|path)[^>]*>/g,tm;
   while((tm=tagRe.exec(svg))){
-   var tag=tm[0],fm=/fill\s*[:=]\s*"?([^";\s>]+)/.exec(tag);
+   var tag=tm[0],fm=/fill\s*[:=]\s*["']?([^"';\s>]+)/.exec(tag);
    if(!fm)continue;
    var c2=parseRGBA(fm[1]);if(!c2)continue;
    var wm=/width\s*=\s*"?([\d.]+)%?/.exec(tag),hm=/height\s*=\s*"?([\d.]+)%?/.exec(tag);
@@ -618,6 +618,10 @@ function effBgLum(el){
   while((mm=re.exec(gi))){var c=parseRGB(mm[0]);if(c&&c.a>0.03)cols.push(c)}
   var fl=frameFillLum(cs,base);
   if(fl!==null)return fl;
+  /* v32: frame skin present but its fill could not be parsed -- return
+     null (no verdict) rather than falling back to the light backdrop,
+     which flipped white scheme text to dark ink on dark frames. */
+  if(/data:image\/svg/.test(cs.borderImageSource||''))return null;
   if(!cols.length){
    var n=el.parentElement;
    while(n&&n!==document.body){var pc=parseRGB(getComputedStyle(n).backgroundColor);if(pc&&pc.a>0.5){cols.push(pc);break}n=n.parentElement}
@@ -654,6 +658,7 @@ function fixSide(sels,clsL,clsD,user,key){
  var lt=intendedTextLum(user),bad=null;
  for(var j=0;j<els.length;j++){
   var lb=effBgLum(els[j]);
+  if(lb===null)continue;
   if(Math.abs(lt-lb)<0.35){bad=lb;break}
  }
  /* v31: intended scheme text may look readable while the rendered text
@@ -662,6 +667,7 @@ function fixSide(sels,clsL,clsD,user,key){
     applying the fix (which changes computed color) does not oscillate. */
  if(bad===null){
   var lb0=effBgLum(els[0]);
+  if(lb0===null){body.classList.remove(clsL);body.classList.remove(clsD);fixLatch[key]=null;return}
   if(fixLatch[key]!==null&&Math.abs(lb0-fixLatch[key])<=0.12)bad=fixLatch[key];
   else{
    fixLatch[key]=null;
@@ -686,11 +692,73 @@ function fixBubbles(){
   fixSide(['#cv-msgs .m.user.bs-msg .bs-seg','#cv-msgs .m.user'],'dmp-fix-u','dmp-fix-u-dark',true,'u');
  }catch(e){}
 }
+
+function svgFillLum(svg){
+ try{
+  var stops=[],sre=/stop-color\s*[:=]\s*["']?([^"';\s>]+)/g,sm;
+  while((sm=sre.exec(svg))){var sc=parseRGBA(sm[1]);if(sc)stops.push(sc)}
+  var fills=[],re=/fill\s*[:=]\s*["']?([^"';\s>]+)/g,mm;
+  while((mm=re.exec(svg))){var c=parseRGBA(mm[1]);if(c&&lum(c)<0.92)fills.push(c)}
+  var pool=stops.length?stops:fills;
+  if(!pool.length)return null;
+  var acc={r:0,g:0,b:0};pool.forEach(function(c){acc.r+=c.r;acc.g+=c.g;acc.b+=c.b});
+  return lum({r:acc.r/pool.length,g:acc.g/pool.length,b:acc.b/pool.length});
+ }catch(e){return null}
+}
+function frameBgCss(txt,scopes){
+ /* v32: frame skin border-image `fill` paints the frame SVG centre over
+    the whole bubble and _blCss sets background:transparent, so an explicit
+    bright scheme bg stored under a dark frame never shows (lab cards read
+    frame-takeover and are disabled). When bg is light and frame fill is
+    dark, restore her bg and drop `fill`: frame keeps border/corner art,
+    centre becomes her color. Scheme values are not modified. */
+ var out='';
+ try{
+  var re=/([^{}]+)\{([^{}]*)\}/g,m,side={};
+  while((m=re.exec(txt))){
+   var decl=m[2];
+   m[1].split(',').forEach(function(sel){
+    var mm=/\.m\.(ai|user)$/.exec(sel.trim());if(!mm)return;
+    var d=side[mm[1]]=side[mm[1]]||{};
+    /* data URI contains a literal ';charset' -- never split decl on ';' */
+    var bgm,bgr=/(?:^|;)\s*background\s*:\s*([^;]+)/g;
+    while((bgm=bgr.exec(decl))){var bv=bgm[1].replace(/!important\s*$/,'').trim();
+     if(!/^(transparent|none)$/.test(bv)&&!d.bg)d.bg=bv}
+    var bim=/border-image\s*:\s*(url\("[^"]+"\)[^;]*)/.exec(decl);
+    if(bim)d.bi=bim[1].replace(/!important\s*$/,'').trim();
+    var tcm=/(?:^|;)\s*color\s*:\s*([^;!]+)/.exec(decl);
+    if(tcm)d.tc=tcm[1].trim();
+   });
+  }
+  ['ai','user'].forEach(function(sd){
+   var d=side[sd];if(!d||!d.bg||!d.bi)return;
+   var cols=[],cre=/rgba?\([^)]+\)|#[0-9a-fA-F]{3,8}/g,cm;
+   while((cm=cre.exec(d.bg))){var c=parseRGBA(cm[0]);if(c)cols.push(lum(c))}
+   if(!cols.length)return;
+   var bgL=cols.reduce(function(a,b){return a+b},0)/cols.length;
+   var um=/url\("data:image\/svg\+xml;charset=utf-8,([^"]+)"\)/.exec(d.bi)||/url\("data:image\/svg\+xml,([^"]+)"\)/.exec(d.bi);
+   if(!um)return;
+   var fl=svgFillLum(decodeURIComponent(um[1]));
+   if(fl===null||bgL<0.6||fl>0.4)return;
+   var bi=d.bi.replace(/\bfill\b/,'').replace(/\s+/g,' ');
+   var ink='';
+   var tc=d.tc&&parseRGBA(d.tc);
+   if(tc&&lum(tc)>0.6)ink='color:#1F2A38!important;--tx:#1F2A38!important;--tx2:#52627A!important;--tx3:#52627A!important;';
+   scopes[sd].forEach(function(sel){
+    out+='body '+sel+'{background:'+d.bg+'!important;border-image:'+bi+'!important;'+ink+'}';
+   });
+  });
+ }catch(e){}
+ return out;
+}
 function schemeSegCss(){
  try{
   var ids=['ib-bublab-css','ib-blpf-css'],txt='';
   ids.forEach(function(id){var el=document.getElementById(id);if(el&&el.textContent)txt+=el.textContent+'\n'});
-  if(!txt.trim())return'';
+  if(!txt.trim()){
+   var lab0=document.getElementById('blx-cur-css');
+   return (lab0&&lab0.textContent)?frameBgCss(lab0.textContent,{ai:['#blx-cur .m.ai'],user:['#blx-cur .m.user']}):'';
+  }
   var out='',re=/([^{}]+)\{([^{}]*)\}/g,m,tc={};
   while((m=re.exec(txt))){
    var sels=m[1].split(','),decl=m[2];
@@ -710,6 +778,11 @@ function schemeSegCss(){
      Point --tx* at each side's scheme text color. */
   if(tc.ai)out+='#cv-msgs .m:not(.user),#uv-bl-pv .m:not(.user){--tx:'+tc.ai+'!important;--tx2:'+tc.ai+'!important;--tx3:'+tc.ai+'!important}';
   if(tc.user)out+='#cv-msgs .m.user,#uv-bl-pv .m.user{--tx:'+tc.user+'!important;--tx2:'+tc.user+'!important;--tx3:'+tc.user+'!important}';
+  /* v32: restore explicit bright bg under dark frame skins (chat + visual
+     preview from worn scheme; lab preview from the scheme being edited). */
+  out+=frameBgCss(txt,{ai:['#cv-msgs .m:not(.user)','#cv-msgs .m.bs-msg .bs-seg','#uv-bl-pv .m:not(.user)'],user:['#cv-msgs .m.user','#cv-msgs .m.user.bs-msg .bs-seg','#uv-bl-pv .m.user']});
+  var lab=document.getElementById('blx-cur-css');
+  if(lab&&lab.textContent)out+=frameBgCss(lab.textContent,{ai:['#blx-cur .m.ai'],user:['#blx-cur .m.user']});
   return out+'#cv-msgs .m.bs-msg{padding:0!important;border-width:0!important;background:none!important;box-shadow:none!important}';
  }catch(e){return''}
 }
@@ -801,7 +874,7 @@ function boot(){check();setInterval(check,1500);document.addEventListener('visib
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-/* ---- ib-dash v31: quota (weekly + 5-hour) + today-burn dashboard (ring float + floating card) ----
+/* ---- ib-dash v32: quota (weekly + 5-hour) + today-burn dashboard (ring float + floating card) ----
    Home widget card in #sb-desk, toggleable chat float, settings card.
    Data: GET /v1/stats on the veyan adapter, key reused from IB's own
    apiConfigs record (already on this device; never copied elsewhere). */
@@ -1308,7 +1381,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp31-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp32-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1319,4 +1392,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp31-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp32-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
