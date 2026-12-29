@@ -575,7 +575,7 @@ function sendError(res, status, message) {
 }
 
 // ---------- dashboard stats (1.5.0) ----------
-// GET /v1/stats -- same key auth as chat. Returns weekly quota (rateLimits),
+// GET /v1/stats -- same key auth as chat. Returns weekly + 5-hour quota (rateLimits),
 // today's token burn (TG+IB session token_count metadata only, never message
 // text), current model, self-wake/diary switches. Cached 60s.
 const STATS_SESSION_DIRS = [
@@ -649,25 +649,33 @@ async function readRateLimits() {
     codex.request("account/rateLimits/read", {}),
     new Promise((_, rej) => setTimeout(() => rej(new Error("rateLimits timeout")), 6000)),
   ]);
+  const fmtWin = (w) => w ? {
+    usedPercent: typeof w.usedPercent === "number" ? w.usedPercent : null,
+    windowDurationMins: w.windowDurationMins || null,
+    resetsAt: w.resetsAt ? w.resetsAt * 1000 : null,
+  } : null;
   const pick = (rl) => {
     if (!rl) return null;
     const wins = [rl.primary, rl.secondary].filter(Boolean);
     if (!wins.length) return null;
-    // weekly window = longest duration; fall back to last
+    // weekly window = longest duration; 5-hour window = the short one
+    // (300 mins, distinct from weekly); either may be absent
     wins.sort((a, b) => (b.windowDurationMins || 0) - (a.windowDurationMins || 0));
-    const w = wins[0];
-    return {
-      usedPercent: typeof w.usedPercent === "number" ? w.usedPercent : null,
-      windowDurationMins: w.windowDurationMins || null,
-      resetsAt: w.resetsAt ? w.resetsAt * 1000 : null,
-    };
+    const weekly = wins[0];
+    const short = wins.length > 1 ? wins[wins.length - 1] : null;
+    const fiveHour = short && short !== weekly && (short.windowDurationMins || 0) <= 600 ? short : null;
+    return { weekly: fmtWin(weekly), fiveHour: fmtWin(fiveHour) };
   };
-  let weekly = pick(res && res.rateLimits);
-  if (!weekly && res && res.rateLimitsByLimitId) {
-    for (const rl of Object.values(res.rateLimitsByLimitId)) { weekly = pick(rl); if (weekly) break; }
+  let picked = pick(res && res.rateLimits);
+  if ((!picked || !picked.weekly) && res && res.rateLimitsByLimitId) {
+    for (const rl of Object.values(res.rateLimitsByLimitId)) { picked = pick(rl); if (picked && picked.weekly) break; }
   }
   const credits = res && res.rateLimits && res.rateLimits.credits;
-  return { weekly, creditsBalance: credits && credits.balance != null ? Number(credits.balance) : null };
+  return {
+    weekly: picked ? picked.weekly : null,
+    fiveHour: picked ? picked.fiveHour : null,
+    creditsBalance: credits && credits.balance != null ? Number(credits.balance) : null,
+  };
 }
 async function handleStats(res) {
   if (statsCache.data && Date.now() - statsCache.at < 60e3) return sendJson(res, 200, statsCache.data);

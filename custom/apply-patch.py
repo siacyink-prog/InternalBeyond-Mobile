@@ -455,7 +455,7 @@ if 'id="ib-filesend-js"' not in html:
 
 # ---- ib-dmp-global v1: Dear My Poison true-global beautification layer ----
 DMP_JS = r"""<script id="ib-dmp-global-js">
-/* ib-dmp-global v29 (v28 + dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
+/* ib-dmp-global v30 (v29 + dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
    Pink recoloring follows the Dear My Poison skin (sbx_skin) exactly as v18.
    v20 decouples the bubble-readability fixes from the skin: segmented-bubble
    scheme sync, bold --tx alignment and bg/text pairing correction now run
@@ -782,7 +782,7 @@ function boot(){check();setInterval(check,1500);document.addEventListener('visib
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-/* ---- ib-dash v29: quota + today-burn dashboard (ring float + floating card) ----
+/* ---- ib-dash v30: quota (weekly + 5-hour) + today-burn dashboard (ring float + floating card) ----
    Home widget card in #sb-desk, toggleable chat float, settings card.
    Data: GET /v1/stats on the veyan adapter, key reused from IB's own
    apiConfigs record (already on this device; never copied elsewhere). */
@@ -802,6 +802,8 @@ var dashCss=''
 +'#ib-dash-wgt.min .dsh-ring-bg{fill:none;stroke:rgba(94,122,160,.25);stroke-width:4.5}'
 +'#ib-dash-wgt.min .dsh-ring-fg{fill:none;stroke:#5E84AC;stroke-width:4.5;stroke-linecap:round;transition:stroke-dashoffset .6s ease}'
 +'#ib-dash-wgt.min.low .dsh-ring-fg{stroke:#C47B4A}'
++'#ib-dash-wgt.min.h5full .dsh-ring-fg{stroke:#C4524A}'
++'#ib-dash-wgt.min.h5full .dsh-ring-num{color:#B04A42}'
 +'#ib-dash-wgt.min .dsh-ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#33507A;pointer-events:none}'
 +'body.theme-infernal #ib-dash-wgt.min .dsh-ring-num{color:#BCD2EE}'
 +'body.theme-infernal #ib-dash-wgt{border-color:rgba(150,175,210,.4);color:#E4ECF6}'
@@ -824,6 +826,8 @@ var dashCss=''
 +'#ib-dash-float .dsh-ring-bg{fill:none;stroke:rgba(94,122,160,.25);stroke-width:4.5}'
 +'#ib-dash-float .dsh-ring-fg{fill:none;stroke:#5E84AC;stroke-width:4.5;stroke-linecap:round;transition:stroke-dashoffset .6s ease}'
 +'#ib-dash-float.low .dsh-ring-fg{stroke:#C47B4A}'
++'#ib-dash-float.h5full .dsh-ring-fg{stroke:#C4524A}'
++'#ib-dash-float.h5full .dsh-ring-num{color:#B04A42}'
 +'#ib-dash-float .dsh-ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;pointer-events:none}'
 +'#ib-dash-panel{position:fixed;left:12px;top:12px;z-index:2147483001;display:none;width:min(280px,calc(100vw - 24px));padding:14px 16px 12px;border-radius:18px;background:linear-gradient(165deg,#FBF7EE,#F1E7D2);border:1px dashed rgba(94,122,160,.6);color:#2C3E55;box-shadow:0 14px 38px rgba(50,70,100,.3);font-size:13px;line-height:1.65}'
 +'body.theme-infernal #ib-dash-panel{background:linear-gradient(165deg,#232E3E,#171F2B);color:#E4ECF6;border-color:rgba(150,175,210,.45)}'
@@ -883,12 +887,26 @@ function quotaInfo(){
  if(!q||q.usedPercent==null)return null;
  return{used:q.usedPercent,left:Math.max(0,100-q.usedPercent),resetsAt:q.resetsAt};
 }
+function fiveHourInfo(){
+ var q=stats&&stats.quota&&stats.quota.fiveHour;
+ if(!q||q.usedPercent==null)return null;
+ return{used:q.usedPercent,left:Math.max(0,100-q.usedPercent),resetsAt:q.resetsAt};
+}
+function fmtResetBJ(ts){
+ if(!ts)return'';
+ var bj=new Date(ts+8*3600e3),now=new Date(Date.now()+8*3600e3);
+ var hm=('0'+bj.getUTCHours()).slice(-2)+':'+('0'+bj.getUTCMinutes()).slice(-2);
+ var sameDay=bj.getUTCDate()===now.getUTCDate()&&bj.getUTCMonth()===now.getUTCMonth()&&bj.getUTCFullYear()===now.getUTCFullYear();
+ return sameDay?('今天 '+hm):((bj.getUTCMonth()+1)+'月'+bj.getUTCDate()+'日 '+hm);
+}
 function todayInfo(){return stats&&stats.today&&stats.today.total}
 function detailHtml(){
  var q=quotaInfo(),t=todayInfo(),h='';
  if(!stats)return'<div class="dsh-sub">还没取到数据'+(lastErr?'（'+lastErr+'，自动重试中）':'')+'，点一下刷新。</div>';
  if(q)h+='<div>周额度还剩 <b>'+q.left+'%</b>（已用 '+q.used+'%）<br><span class="dsh-sub">'+fmtReset(q.resetsAt)+' 重置</span></div>';
  else h+='<div class="dsh-sub">额度暂时取不到'+(stats.quotaError?'（'+stats.quotaError+'）':'')+'</div>';
+ var f5=fiveHourInfo();
+ if(f5)h+='<div style="margin-top:6px">5 小时限额还剩 <b>'+f5.left+'%</b>（已用 '+f5.used+'%）<br><span class="dsh-sub">'+fmtResetBJ(f5.resetsAt)+' 重置</span></div>';
  if(t){
   h+='<div style="margin-top:6px">今天烧了 <b>'+fmtWan(t.total)+'</b> token<br>'
    +'<span class="dsh-sub">新鲜输入 '+fmtWan(t.freshInput)+' · 缓存重读 '+fmtWan(t.cached)+' · 输出 '+fmtWan(t.output)+'<br>'
@@ -901,11 +919,11 @@ function detailHtml(){
  return h;
 }
 function widgetHtml(){
- var q=quotaInfo(),t=todayInfo();
+ var q=quotaInfo(),t=todayInfo(),f5=fiveHourInfo();
  var left=q?q.left:null;
  return '<div class="dsh-head"><span class="dsh-tag">闻舟的油表</span><button class="dsh-min" aria-label="折叠成圆环">−</button></div>'
   +'<div class="dsh-row"><div class="dsh-big">'+(left==null?'—':left+'<small>%</small>')+'<small> 周额度剩余</small></div>'
-  +'<div class="dsh-sub">今天烧了 <b>'+(t?fmtWan(t.total):'—')+'</b> token<br>'+(q?fmtReset(q.resetsAt)+' 重置':(lastErr?'取数中…（'+lastErr+'）':'额度取数中…'))+'</div></div>'
+  +'<div class="dsh-sub">今天烧了 <b>'+(t?fmtWan(t.total):'—')+'</b> token<br>'+(q?fmtReset(q.resetsAt)+' 重置':(lastErr?'取数中…（'+lastErr+'）':'额度取数中…'))+(f5?'<br>5 小时限额剩 <b>'+f5.left+'%</b> · '+fmtResetBJ(f5.resetsAt)+' 重置':'')+'</div></div>'
   +'<div class="dsh-bar'+(left!=null&&left<20?' low':'')+'"><i style="width:'+(left==null?0:left)+'%"></i></div>'
   +(t?'<div class="dsh-meta"><span>新鲜 '+fmtWan(t.freshInput)+'</span><span>缓存 '+fmtWan(t.cached)+'</span><span>输出 '+fmtWan(t.output)+'</span><span>'+t.turns+' 轮</span></div>':'');
 }
@@ -998,6 +1016,7 @@ function ensureWidget(){
  wgtEl.classList.toggle('min',!!prefs.wmin);
  var q=quotaInfo();
  wgtEl.classList.toggle('low',!!(q&&q.left<20));
+ var f5w=fiveHourInfo();wgtEl.classList.toggle('h5full',!!(f5w&&f5w.left<=0));
  if(!wDrag)applyWgtPos();
  var html=prefs.wmin?ringHtml():widgetHtml();
  if(html!==lastWgtHtml){wgtEl.innerHTML=html;lastWgtHtml=html;if(!wDrag)applyWgtPos()}
@@ -1101,6 +1120,7 @@ function ensureFloat(){
   if(!dragState)applyFloatPos();
   var q=quotaInfo();
   floatEl.classList.toggle('low',!!(q&&q.left<20));
+  var f5f=fiveHourInfo();floatEl.classList.toggle('h5full',!!(f5f&&f5f.left<=0));
   var html=ringHtml();
   if(html!==lastFloatHtml){floatEl.innerHTML=html;lastFloatHtml=html}
   if(panelOpen){
@@ -1269,7 +1289,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp29-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp30-blg4';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1280,4 +1300,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp29-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp30-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
