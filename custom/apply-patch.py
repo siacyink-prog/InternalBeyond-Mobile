@@ -56,7 +56,16 @@ TC_CSS = """<style id="ib-toolcards-css">
 .tc-txt{white-space:pre-wrap;word-break:break-word}
 .tc-ops{margin-top:2px}
 @keyframes tcardPulse{0%,100%{opacity:.35}50%{opacity:1}}
-#cv-msgs .ws-op-card{background:transparent!important;border:none!important;border-radius:6px;padding:2px 2px;margin:2px 0;max-width:none;box-shadow:none!important}
+/* hx1: chat must never pan sideways. #cv-msgs only sets overflow-y:auto, so
+   overflow-x computes to auto and any over-wide child (live-preview card is
+   width:420px and the rule below used to strip its max-width:100%) makes the
+   whole message list horizontally scrollable — bubbles clipped on the left,
+   background exposed on the right. Lock x, keep cards/media inside. */
+#cv-msgs{overflow-x:hidden;overscroll-behavior-x:none}
+#cv-msgs .mrow,#cv-msgs .m{min-width:0}
+#cv-msgs .m{overflow-wrap:anywhere}
+#cv-msgs img,#cv-msgs video,#cv-msgs iframe{max-width:100%}
+#cv-msgs .ws-op-card{background:transparent!important;border:none!important;border-radius:6px;padding:2px 2px;margin:2px 0;max-width:100%;box-sizing:border-box;box-shadow:none!important}
 #cv-msgs .ws-op-card::before{display:none}
 #cv-msgs .ws-op-card .ws-op-text{font-size:.84rem}
 #cv-msgs .ws-op-card .ws-op-detail{padding-left:24px}
@@ -1915,7 +1924,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1926,4 +1935,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
