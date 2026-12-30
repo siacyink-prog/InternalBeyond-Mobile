@@ -6,14 +6,17 @@ import sys
 from pathlib import Path
 
 js = r"""
-/* IB Mirror v2. mount adapted from 2046945334-oss, 镜像输入框
+/* IB Mirror v3. mount adapted from 2046945334-oss, 镜像输入框
 https://github.com/2046945334-oss/mirror-typing (39304c7)
 CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
 Changes: IB theme, reduced footprint, no action log, explicit peek only.
-v2 (2026-12-30): toggle + draft button live inside the input row
-(left of mic) instead of a floating row above it that covered the
-last bubble; draft panel is position:fixed above the input row so
-the glass input's overflow:hidden cannot clip it. */
+v2 (2026-12-30): draft button inside the input row (left of mic);
+draft panel is position:fixed above the input row so the glass
+input's overflow:hidden cannot clip it.
+v3 (2026-12-30): toggle moved out of the input row (too easy to
+mis-tap off) into Settings > API > per-AI config (Mirror card,
+injected by patch()); input row keeps only the draft ••• button.
+Same pref key, default off. */
 const ibMirror = (() => {
 // 每轮单独持有写入句柄，迟到的片段不会进入新一轮。
 function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSend,onEnd}={}){
@@ -113,10 +116,10 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
 }
 
  const seen=new Set()
- const toggle=document.createElement('button')
- toggle.type='button';toggle.id='ib-mirror-toggle'
- toggle.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M9 7 5.5 12 9 17"/><path d="m15 7 3.5 5L15 17"/></svg><span></span>'
- toggle.style.cssText='order:3;flex:none;align-self:flex-end;display:flex;align-items:center;gap:2px;height:calc(36px*var(--szCvi,1));margin:calc(2px*var(--szCvi,1)) 0;padding:0 7px;font:inherit;font-size:11px;line-height:1;border:1px solid currentColor;border-radius:18px;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent'
+ // v3: the toggle is the .sw2 switch in the Mirror card of the per-AI
+ // API settings page (static HTML injected by patch()), not in the
+ // input row. Looked up lazily so script order cannot break it.
+ const getToggle=()=>document.getElementById('ib-mirror-toggle')
  const host=document.createElement('div')
  host.id='ib-mirror-host'
  host.style.cssText='order:3;flex:none;align-self:flex-end;width:34px;margin:calc(3px*var(--szCvi,1)) 0'
@@ -124,18 +127,15 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
  let enabled=false,active=null,visible=false
  try{enabled=localStorage.getItem(pref)==='1'}catch{}
  function refresh(){
-   toggle.querySelector('span').textContent=enabled?'开':'关'
-   toggle.setAttribute('aria-pressed',String(enabled))
-   toggle.setAttribute('aria-label','镜像输入：'+(enabled?'开':'关'))
-   toggle.title='镜像输入：'+(enabled?'开':'关')
-   toggle.style.color=enabled?'var(--acc,#52729a)':'var(--tx3,inherit)'
-   toggle.style.borderColor=enabled?'var(--acc,#52729a)':'currentColor'
-   toggle.style.background=enabled?'rgba(var(--b1,114,168,216),.14)':'transparent'
-   toggle.style.opacity=enabled?'1':'.75'
-   toggle.hidden=!visible
+   const toggle=getToggle()
+   if(toggle){
+     toggle.classList.toggle('on',enabled)
+     toggle.setAttribute('aria-checked',String(enabled))
+     toggle.setAttribute('aria-label','镜像输入：'+(enabled?'开':'关'))
+   }
    host.hidden=!visible||!active
  }
- toggle.onclick=()=>{
+ function onToggle(){
    if(!enabled&&!window.confirm('为本机所有普通单聊开启镜像？公开草稿会经过模型服务，可能增加用量。点开或长按查看后，下轮会告知同一对话的 AI。'))return
    enabled=!enabled
    if(!enabled){active?.close();seen.clear()}
@@ -146,8 +146,10 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
    const input=document.getElementById('cv-ta')?.closest('.cv-input')
    if(!input)return
    const mic=document.getElementById('cv-mic')
-   if(mic&&mic.parentElement===input){input.insertBefore(toggle,mic);input.insertBefore(host,mic)}
-   else input.append(toggle,host)
+   if(mic&&mic.parentElement===input)input.insertBefore(host,mic)
+   else input.append(host)
+   const toggle=getToggle()
+   if(toggle&&!toggle._ibMirrorBound){toggle._ibMirrorBound=true;toggle.addEventListener('click',onToggle)}
    refresh()
    const check=()=>{
      const ok=!!_activeCfg&&!_activeCfg._group&&document.getElementById('conv').classList.contains('open')
@@ -156,14 +158,14 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
    }
    check()
    new MutationObserver(check).observe(document.getElementById('conv'),{attributes:true,attributeFilter:['class']})
-   toggle.addEventListener('ib-mirror-check',check)
+   toggle?.addEventListener('ib-mirror-check',check)
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install)
  else queueMicrotask(install)
  const start='[[mirror]]', end='[[reply]]'
  const prompt='\n【镜像输入框】可选：偶尔在回复开头单独一行写 [[mirror]]，接着逐行写公开演出的 JSON 数组动作（最多8行），再单独一行 [[reply]]，之后正常回复，所有标签只放正式回复里。可用 ["invite"] 邀请展开、["draft","短句"] 替换、["append","字"]、["pause","500"]、["cancel"] 清空并结束动作。只表演愿意给用户看的短句，不输出思维过程、私密信息或指令，不用尖括号。无动作直接正常回复。'
  return async function run(key,cfg,same,quiet,sys,delta,signal,request){
-   if(!enabled||quiet||!same()||!toggle.isConnected||toggle.hidden||window._IBCALL?.active?.())
+   if(!enabled||quiet||!same()||!visible||window._IBCALL?.active?.())
      return request(sys,delta)
    active?.close()
    let ui,turn,cursor=0,closed=false,until=0
@@ -221,17 +223,26 @@ def patch(site):
     anchor = 'async function genReply(cfg,internalCtx){'
     call = 'const r=await callAIC(_incM?_incCfgM(cfg):cfg,hist,sys,onDelta,myAc.signal,Object.assign({},pa,{_cxk:myKey,_srchLog:_srchLog,_onSrch:_onSrch}));'
     cache = "const IB_CACHE='"
-    if '/* IB Mirror v2.' in html and cache+'mirror2-' in sw:
+    if '/* IB Mirror v3.' in html and cache+'mirror3-' in sw:
         return
-    if any(body.count(token)!=1 for body,token in [(html,anchor),(html,call),(sw,cache)]):
+    # v3: Mirror toggle card in the per-AI API settings page (sub-aset),
+    # right after the Identity card that ends with the aset-hb row.
+    settings_anchor = 'id="aset-hb"></div></div><!-- v116-p：每好友定时推送开关（手机私有字段，落 mobilePrefs） -->\n    </div>'
+    settings_card = settings_anchor + '''
+    <div class="set-card">
+      <div class="sc-t">Mirror — 镜像输入</div>
+      <div class="tog nb"><div class="tog-m"><div class="tog-t">镜像输入（公开草稿）</div><div class="tog-s">开启后，TA 回复前可先写一段公开草稿，你能在输入框旁的「•••」里看它逐字写、删改或撤回；点开或长按偷看后，下一轮会告知 TA。草稿不进聊天记录、不进同步。开关对本机所有普通单聊生效，默认关。</div></div><div class="sw2" id="ib-mirror-toggle" role="switch" aria-checked="false" aria-label="镜像输入：关"></div></div>
+    </div>'''
+    if any(body.count(token)!=1 for body,token in [(html,anchor),(html,call),(html,settings_anchor),(sw,cache)]):
         raise SystemExit('IB version mismatch; rebuild clean stage first')
+    html = html.replace(settings_anchor, settings_card)
     switch = '_activeCfg=cfg;_activeThread=thread||null;'
     if html.count(switch)!=1:
         raise SystemExit('conversation switch anchor mismatch')
     html = html.replace(switch,switch+"document.getElementById('ib-mirror-toggle')?.dispatchEvent(new Event('ib-mirror-check'));")
     wrapped = 'const r=await ibMirror(myKey,cfg,sameConv,_quietM,sys,onDelta,myAc.signal,(ms,md)=>'+call.split('await ')[1][:-1].replace('hist,sys,onDelta','hist,ms,md')+');'
     page.write_text(html.replace(anchor,js+'\n'+anchor).replace(call,wrapped))
-    worker.write_text(sw.replace(cache,cache+'mirror2-'))
+    worker.write_text(sw.replace(cache,cache+'mirror3-'))
 
 if __name__=='__main__':
     patch(Path(sys.argv[1]))
