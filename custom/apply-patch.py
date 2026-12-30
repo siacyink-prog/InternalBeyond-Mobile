@@ -1842,6 +1842,42 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window._ibTheme={list:function(){return Object.keys(THEMES)},get:function(){return prefs.theme},
  set:function(v){if(THEMES[v]){prefs.theme=v;save();apply()}}};
 })();
+/* ---- ib-ph1: fixed input placeholder for the veyan conversation ----
+   Her pick, fixed for now: placeholder reads the line below instead of
+   the stock one. Dynamic rotation / hidden notes are Veyan's to build
+   later (he writes the doc); do not extend this module into rotation.
+   Scope: only the veyan TA (model 'veyan' or adapter endpoint), single
+   chat, conversation open. Other TAs get the stock placeholder back. */
+(function(){
+var PH='今天也有话想和你说',orig=null;
+function isVeyan(){
+ try{
+  if(typeof _activeCfg==='undefined'||!_activeCfg||_activeCfg._group)return false;
+  var conv=document.getElementById('conv');
+  if(!conv||!conv.classList.contains('open'))return false;
+  return String(_activeCfg.model||'')==='veyan'||String(_activeCfg.endpoint||'').indexOf('ib.sylviacc.xyz')>=0;
+ }catch(e){return false}
+}
+function sync(){
+ try{
+  var ta=document.getElementById('cv-ta');if(!ta)return;
+  if(orig===null)orig=ta.getAttribute('placeholder')||'';
+  var want=isVeyan()?PH:orig;
+  if(ta.getAttribute('placeholder')!==want)ta.setAttribute('placeholder',want);
+ }catch(e){}
+}
+function boot(){
+ sync();setInterval(sync,800);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)sync()});
+ try{
+  var conv=document.getElementById('conv');
+  if(conv)new MutationObserver(sync).observe(conv,{attributes:true,attributeFilter:['class']});
+  var ta=document.getElementById('cv-ta');
+  if(ta)new MutationObserver(sync).observe(ta,{attributes:true,attributeFilter:['placeholder']});
+ }catch(e){}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
 </script>"""
 
 # ib-bl-global v2: patch Bubble Lab source for a 全局 adjust mode
@@ -1980,7 +2016,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
