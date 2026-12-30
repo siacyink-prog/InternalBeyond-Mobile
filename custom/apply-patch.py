@@ -455,7 +455,7 @@ if 'id="ib-filesend-js"' not in html:
 
 # ---- ib-dmp-global v1: Dear My Poison true-global beautification layer ----
 DMP_JS = r"""<script id="ib-dmp-global-js">
-/* ib-dmp-global v32 (v31 + frame-skin bg restore: dark frame fill no longer overrides explicit bright scheme bg (border-image fill dropped, frame keeps border art), frameFillLum single-quote tolerant, unparseable frame makes no pairing verdict; v31 bubble scheme stale-css fix: editing a library scheme in Bubble Lab only repainted the lab preview (adjLive/tgSave never re-ran _pfApply), so chat kept the old per-TA ib-blpf-css colors until re-entering the conversation -- set bright in lab, still dark in chat. check() now re-runs _pfApply for the open conversation each pass (idempotent, textContent only rewritten on change), and fixSide also judges the actual computed text color with a latch so dark-on-dark is caught even when the intended scheme text color looks readable on paper; v30 dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
+/* ib-dmp-global v34 (v33 + hb-route: Presence proactive messages route to most-recently-actually-chatted topic, quiet time by global last interaction, incognito/quiet excluded; v32 + thread-equal: main thread loses privilege, entering a conversation returns to last-opened topic, topic list sorts main+topics by last-opened with main de-highlighted, toggle default on; v31 + frame-skin bg restore: dark frame fill no longer overrides explicit bright scheme bg (border-image fill dropped, frame keeps border art), frameFillLum single-quote tolerant, unparseable frame makes no pairing verdict; v31 bubble scheme stale-css fix: editing a library scheme in Bubble Lab only repainted the lab preview (adjLive/tgSave never re-ran _pfApply), so chat kept the old per-TA ib-blpf-css colors until re-entering the conversation -- set bright in lab, still dark in chat. check() now re-runs _pfApply for the open conversation each pass (idempotent, textContent only rewritten on change), and fixSide also judges the actual computed text color with a latch so dark-on-dark is caught even when the intended scheme text color looks readable on paper; v30 dashboard 5-hour limit line in detail/card, ring turns brick-red only when 5h is fully used; v29 dashboard fetch latch fix: refresh() returned early on missing key without resetting fetching, so one boot-time race with IB's async IndexedDB open killed stats fetching for the whole page session; now finally-reset + 10s fetch timeout + last-error surfaced in UI): Dear My Poison true-global layer + always-on bubble fixes.
    Pink recoloring follows the Dear My Poison skin (sbx_skin) exactly as v18.
    v20 decouples the bubble-readability fixes from the skin: segmented-bubble
    scheme sync, bold --tx alignment and bg/text pairing correction now run
@@ -1361,6 +1361,182 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+/* ---- ib-thread-equal v33: no main-thread privilege ----
+   Main (no threadId) and topics are equal: entering a conversation returns
+   to the last-opened topic for that TA instead of always landing on main;
+   the topic list sorts main + topics together by last-opened time and main
+   loses its highlighted styling. Explicitly tapping 主线 still goes to main
+   (and records it as last). Data untouched: no threadId migration, adapter
+   unchanged. Toggle in Settings next to the dashboard card, default on. */
+(function(){
+var KEY='ib_thread_equal';
+var prefs={on:1,last:{},seen:{}};
+try{var p0=JSON.parse(localStorage.getItem(KEY)||'{}');
+ if(p0&&typeof p0==='object'){if(p0.on===0)prefs.on=0;
+  if(p0.last&&typeof p0.last==='object')prefs.last=p0.last;
+  if(p0.seen&&typeof p0.seen==='object')prefs.seen=p0.seen;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
+function record(cfgId,tid){
+ if(!cfgId)return;
+ prefs.last[cfgId]=tid||'';
+ if(!prefs.seen[cfgId])prefs.seen[cfgId]={};
+ var prev=prefs.seen[cfgId][tid||'']||0;
+ prefs.seen[cfgId][tid||'']=Math.max(Date.now(),prev+1);
+ save();
+}
+var explicitMainAt=0;
+document.addEventListener('click',function(ev){
+ var t=ev.target;
+ if(!t||!t.closest)return;
+ if(t.closest('.tp-main')){explicitMainAt=Date.now();return;}
+ var chip=t.closest('.th-chip');
+ if(chip&&chip.textContent.trim()==='主线')explicitMainAt=Date.now();
+},true);
+var wrapped=false;
+function wrap(){
+ if(wrapped)return true;
+ var oc=window.openConv;
+ if(typeof oc!=='function')return false;
+ var w=function(cfg,thread){
+  var self=this,args=arguments;
+  try{
+   if(!prefs.on||!cfg||cfg._group||String(cfg.id||'').indexOf('group_')===0)
+    return oc.apply(self,args);
+   if(thread){record(cfg.id,thread.id);return oc.apply(self,args);}
+   if(Date.now()-explicitMainAt<2000){explicitMainAt=0;record(cfg.id,'');return oc.apply(self,args);}
+   var lastId=prefs.last[cfg.id];
+   if(!lastId)return oc.apply(self,args);
+   if(typeof dbGetAll!=='function')return oc.apply(self,args);
+   return Promise.resolve(dbGetAll('chatThreads')).then(function(all){
+    var ts=(all||[]).filter(function(t){return t&&t.friendId===cfg.id});
+    var hit=null;
+    for(var i=0;i<ts.length;i++)if(ts[i].id===lastId)hit=ts[i];
+    if(!hit&&ts.length){
+     var seen=prefs.seen[cfg.id]||{};
+     ts.sort(function(a,b){
+      var d=(seen[b.id]||0)-(seen[a.id]||0);
+      return d||((b.created||0)-(a.created||0));});
+     hit=ts[0];
+    }
+    if(hit){record(cfg.id,hit.id);return oc.call(self,cfg,hit);}
+    record(cfg.id,'');return oc.apply(self,args);
+   },function(){return oc.apply(self,args)});
+  }catch(e){return oc.apply(self,args);}
+ };
+ w._te=1;
+ window.openConv=w;
+ wrapped=true;
+ return true;
+}
+/* ---- list equal-weight: sort main + topics by last-opened ---- */
+var styleEl=null;
+function ensureCss(){
+ if(!prefs.on){if(styleEl)styleEl.textContent='';return;}
+ if(!styleEl){styleEl=document.createElement('style');styleEl.id='ib-te-css';}
+ styleEl.textContent='#tp-list .tp-item.tp-main{background:var(--soft)!important;padding:12px 13px;margin-bottom:9px}'
+  +'#tp-list .tp-main-t{color:inherit!important;font-weight:400!important;font-size:0.9rem!important;letter-spacing:0!important}';
+ if(!styleEl.parentNode&&document.head)document.head.appendChild(styleEl);
+}
+function curCfgId(){
+ try{return (typeof _activeCfg!=='undefined'&&_activeCfg)?_activeCfg.id:null}catch(e){return null}
+}
+function threadByName(name){
+ try{
+  if(typeof _threads==='undefined'||!Array.isArray(_threads))return null;
+  for(var i=0;i<_threads.length;i++)if(_threads[i].name===name)return _threads[i];
+ }catch(e){}
+ return null;
+}
+var lastSig='';
+function reorderList(){
+ if(!prefs.on)return;
+ var box=document.getElementById('tp-list');
+ if(!box)return;
+ var items=Array.prototype.slice.call(box.querySelectorAll('.tp-item'));
+ if(items.length<2)return;
+ var cfgId=curCfgId();if(!cfgId)return;
+ var seen=prefs.seen[cfgId]||{};
+ var sig=cfgId+'|'+items.map(function(el){return el.textContent.trim()+(el.classList.contains('on')?'*':'')}).join('|')
+  +'|'+items.map(function(el){
+    var k=el.classList.contains('tp-main')?'':(function(){var t=threadByName(el.textContent.trim().replace(/^#\s*/,''));return t?t.id:'?'})();
+    return seen[k]||0;}).join(',');
+ if(sig===lastSig)return;
+ lastSig=sig;
+ function keyOf(el){
+  if(el.classList.contains('tp-main'))return '';
+  var t=threadByName(el.textContent.trim().replace(/^#\s*/,''));
+  return t?t.id:null;
+ }
+ function createdOf(el){
+  var t=threadByName(el.textContent.trim().replace(/^#\s*/,''));
+  return t?(t.created||0):0;
+ }
+ var sorted=items.slice().sort(function(a,b){
+  var ka=keyOf(a),kb=keyOf(b);
+  var d=((kb!==null?seen[kb]:0)||0)-((ka!==null?seen[ka]:0)||0);
+  return d||(createdOf(b)-createdOf(a));
+ });
+ var headers=box.querySelectorAll('.tp-g');
+ for(var i=0;i<headers.length;i++)headers[i].parentNode.removeChild(headers[i]);
+ sorted.forEach(function(el){box.appendChild(el)});
+}
+function reorderChips(){
+ if(!prefs.on)return;
+ var bar=document.getElementById('cvd-threads')||document.getElementById('cv-threads');
+ if(!bar)return;
+ var chips=Array.prototype.slice.call(bar.querySelectorAll('.th-chip:not(.add)'));
+ if(chips.length<2)return;
+ var cfgId=curCfgId();if(!cfgId)return;
+ var seen=prefs.seen[cfgId]||{};
+ function keyOf(el){
+  if(el.textContent.trim()==='主线')return '';
+  var t=threadByName(el.textContent.trim());
+  return t?t.id:null;
+ }
+ var sorted=chips.slice().sort(function(a,b){
+  var ka=keyOf(a),kb=keyOf(b);
+  return (((kb!==null?seen[kb]:0)||0)-((ka!==null?seen[ka]:0)||0));
+ });
+ var cur=chips.map(function(el){return el.textContent.trim()}).join('|');
+ var nxt=sorted.map(function(el){return el.textContent.trim()}).join('|');
+ if(cur===nxt)return;
+ sorted.forEach(function(el){bar.appendChild(el)});
+ var add=bar.querySelector('.th-chip.add');
+ if(add)bar.appendChild(add);
+}
+/* ---- settings card ---- */
+var cardEl=null;
+function syncCard(){
+ if(!cardEl)return;
+ cardEl.innerHTML='<div class="sc-t">话题同权重 — 取消主线特权</div>'
+  +'<div class="tog" data-te-tog="1" style="cursor:pointer"><div class="tog-m">'
+  +'<div class="tog-t">进对话回到上次话题</div>'
+  +'<div class="tog-s">主线和话题同等：进对话直接落在上次打开的话题，不再默认主线；话题列表按最近打开排序，主线不再置顶高亮。想回主线点它即可。</div>'
+  +'</div><div class="sw2'+(prefs.on?' on':'')+'"></div></div>';
+}
+function ensureCard(){
+ var host=document.getElementById('ib-dash-set');
+ if(!host||!host.parentNode)return;
+ if(!cardEl){
+  cardEl=document.createElement('div');
+  cardEl.id='ib-te-set';cardEl.className='set-card';
+  cardEl.addEventListener('click',function(ev){
+   if(!ev.target.closest||!ev.target.closest('[data-te-tog]'))return;
+   prefs.on=prefs.on?0:1;save();lastSig='';ensureCss();syncCard();
+  });
+ }
+ if(cardEl.parentNode!==host.parentNode||cardEl.previousSibling!==host)
+  host.parentNode.insertBefore(cardEl,host.nextSibling);
+ syncCard();
+}
+function tick(){wrap();ensureCss();ensureCard();reorderList();reorderChips()}
+function boot(){
+ tick();
+ setInterval(tick,800);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
 </script>"""
 
 # ib-bl-global v2: patch Bubble Lab source for a 全局 adjust mode
@@ -1370,6 +1546,124 @@ for _old, _new in BLG_REPL:
         html = html.replace(_old, _new, 1)
     else:
         print('BLG repl missing:', _old[:60])
+
+
+# ---- ib-hb-route v34: Presence proactive messages go to the most recently
+#      ACTUALLY-chatted topic (not last-opened, not hard-coded main) ----
+# Veyan's refinement of option A: target = topic (main included, equal weight)
+# with the latest real interaction message; browsing a topic does not count.
+# Quiet time = global last interaction across all topics. Incognito and
+# quiet topics are excluded as targets. Context/seal/clash follow target.
+HB_JS = r"""<script id="ib-hb-route-js">
+/* ib-hb-route v34: proactive routing to most-recently-chatted topic */
+window._hbRoute=(function(){
+ function real(m){return !!(m&&(m.role==='user'||m.role==='assistant')&&!m.proactive&&!m.mark&&!m.callFold&&!m.sys)}
+ async function scan(cfg){
+  var out={threadId:'',thread:null,seal:Number((cfg&&cfg.sealTimestamp)||0),globalLast:0,msgs:[]};
+  try{
+   var threads=[];try{threads=(await dbGetAll('chatThreads')).filter(function(t){return t&&t.friendId===cfg.id})}catch(e){}
+   var byId={};threads.forEach(function(t){byId[t.id]=t});
+   var msgs=[];try{msgs=await dbGetByIndex('chatMessages','byFriend',cfg.id)}catch(e){}
+   out.msgs=msgs;
+   var best={}; /* threadId('' = main) -> latest real ts */
+   msgs.forEach(function(m){
+    if(!real(m))return;
+    var ts=m.timestamp||0;if(ts>out.globalLast)out.globalLast=ts;
+    var tid=m.threadId||'';
+    if(tid){var t=byId[tid];if(!t||t.incognito||t.quiet)return}
+    if(ts>(best[tid]||0))best[tid]=ts;
+   });
+   var win='',winTs=-1;
+   Object.keys(best).forEach(function(tid){if(best[tid]>winTs){winTs=best[tid];win=tid}});
+   out.threadId=win;out.thread=win?(byId[win]||null):null;
+   out.seal=out.thread?Number(out.thread.sealTimestamp||0):Number((cfg&&cfg.sealTimestamp)||0);
+  }catch(e){}
+  return out;
+ }
+ async function target(cfg){return scan(cfg)}
+ async function globalLast(cfg){var s=await scan(cfg);return s.globalLast||0}
+ async function hist(cfg,n){
+  var s=await scan(cfg);
+  var h=s.msgs.filter(function(m){return (m.threadId||'')===s.threadId&&(m.timestamp||0)>s.seal})
+   .sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0)}).slice(-(n||8));
+  return {hist:h,threadId:s.threadId,seal:s.seal};
+ }
+ async function clash(cfg,t0){
+  try{
+   if(typeof _sending!=='undefined'&&_sending)return true;
+   var s=await scan(cfg);
+   return s.globalLast>t0;
+  }catch(e){return false}
+ }
+ function open(cfg,tid){
+  try{return !!(_activeCfg&&_activeCfg.id===cfg.id&&((_activeThread&&_activeThread.id)||'')===(tid||''))}catch(e){return false}
+ }
+ async function previewLast(fid){
+  try{
+   var threads=[];try{threads=(await dbGetAll('chatThreads')).filter(function(t){return t&&t.friendId===fid&&t.incognito})}catch(e){}
+   var inc={};threads.forEach(function(t){inc[t.id]=1});
+   var msgs=[];try{msgs=await dbGetByIndex('chatMessages','byFriend',fid)}catch(e){}
+   var best=null;
+   msgs.forEach(function(m){if(m&&!(m.threadId&&inc[m.threadId])&&(!best||(m.timestamp||0)>(best.timestamp||0)))best=m});
+   return best;
+  }catch(e){return null}
+ }
+ return {scan:scan,target:target,globalLast:globalLast,hist:hist,clash:clash,open:open,previewLast:previewLast,real:real};
+})();
+</script>"""
+
+HB_REPL = [
+ # 4. ib_hb_lastconv: record TA on opening any topic, not only main
+ ("if(cfg&&String(cfg.id||'').indexOf('group_')!==0&&!thread)localStorage.setItem('ib_hb_lastconv',cfg.id)",
+  "if(cfg&&String(cfg.id||'').indexOf('group_')!==0)localStorage.setItem('ib_hb_lastconv',cfg.id)"),
+ # clash: global last real interaction
+ ("var lm=await dbLastByFriend(cfg.id);/* v211-p：只读主线最新一条，不再整仓 getAll */\n    if(lm&&(lm.timestamp||0)>t0)return true;",
+  "if(await _hbRoute.clash(cfg,t0))return true;/* hb-route v34：撞车按全局最后互动 */"),
+ # _hbNoteTry: resolve target early, stamp threadId, render if that topic open
+ ("async function _hbNoteTry(cfgArg){\n  try{\n    var cfg=cfgArg||_activeCfg;if(!cfg||!cfg.apiKey)return false;",
+  "async function _hbNoteTry(cfgArg){\n  try{\n    var cfg=cfgArg||_activeCfg;if(!cfg||!cfg.apiKey)return false;\n    var _rt=await _hbRoute.target(cfg);/* hb-route v34 */"),
+ ("var am={id:'msg_'+Date.now()+'_hn',role:'assistant',content:t.slice(0,600),friendId:cfg.id,senderName:cfgName(cfg),timestamp:Date.now(),proactive:true};",
+  "var am={id:'msg_'+Date.now()+'_hn',role:'assistant',content:t.slice(0,600),friendId:cfg.id,senderName:cfgName(cfg),timestamp:Date.now(),proactive:true};if(_rt.threadId)am.threadId=_rt.threadId;/* hb-route v34 */"),
+ ("if(_activeCfg&&_activeCfg.id===cfg.id&&(typeof _activeThread==='undefined'||!_activeThread)){_msgs.push(am);var bx=convEl('cv-msgs');bx.appendChild(buildMsgEl(am,_msgs[_msgs.length-2]||null));bx.scrollTop=bx.scrollHeight}\n    Promise.resolve(procMemOps(cfg,am))",
+  "if(_hbRoute.open(cfg,_rt.threadId)){_msgs.push(am);var bx=convEl('cv-msgs');bx.appendChild(buildMsgEl(am,_msgs[_msgs.length-2]||null));bx.scrollTop=bx.scrollHeight}\n    Promise.resolve(procMemOps(cfg,am))"),
+ # _ibfAutoOnce context from target topic
+ ("var _seal=(cfg.sealTimestamp||0);/* v117-p：#6 封档线之上不再进定时推送/自动发布上下文 */\n  var hist=[];try{hist=(await dbGetByIndex('chatMessages','byFriend',cfg.id)).filter(function(m){return !m.threadId&&(m.timestamp||0)>_seal}).sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0)}).slice(-8)}catch(e){}\n  if(hist.length){ctx+='\\n【最近的聊天记录】\\n';hist.forEach(function(m){ctx+=(m.gift?_giftLineM(m):(m.role==='user'&&m.nb)?String(m.content||'').slice(0,160):((m.role==='user'?((about&&about.name)||'用户'):cfgName(cfg))+'：'+String(m.content||(m.voice?'[语音消息]':'')).slice(0,100)))+'\\n'})}/* v73-m r4 */",
+  "var hist=[];try{hist=(await _hbRoute.hist(cfg,8)).hist}catch(e){}/* hb-route v34：取材跟最近实际聊天话题 */\n  if(hist.length){ctx+='\\n【最近的聊天记录】\\n';hist.forEach(function(m){ctx+=(m.gift?_giftLineM(m):(m.role==='user'&&m.nb)?String(m.content||'').slice(0,160):((m.role==='user'?((about&&about.name)||'用户'):cfgName(cfg))+'：'+String(m.content||(m.voice?'[语音消息]':'')).slice(0,100)))+'\\n'})}/* v73-m r4 */"),
+ # _hbPickTarget quiet time = global last interaction
+ ("var lm=null;try{lm=await dbLastByFriend(c.id)}catch(e){}/* v211-p：只读主线最新一条 */\n  if(!lm)return null;\n  return {cfg:c,lastTs:lm.timestamp||0};",
+  "var _gl=0;try{_gl=await _hbRoute.globalLast(c)}catch(e){}/* hb-route v34：安静时长按全局最后互动 */\n  if(!_gl)return null;\n  return {cfg:c,lastTs:_gl};"),
+ # _hbFireFor context/seal from target topic, remember threadId
+ ("var _seal=(cfg.sealTimestamp||0);/* v117-p：#6 封档线之上不再进定时推送/自动发布上下文 */\n  var hist=[];try{hist=(await dbGetByIndex('chatMessages','byFriend',cfg.id)).filter(function(m){return !m.threadId&&(m.timestamp||0)>_seal}).sort(function(a,b){return (a.timestamp||0)-(b.timestamp||0)}).slice(-8)}catch(e){}",
+  "var _rt=await _hbRoute.target(cfg);/* hb-route v34：投递到最近实际聊天的话题 */\n  var hist=[];try{hist=(await _hbRoute.hist(cfg,8)).hist}catch(e){}"),
+ # call-invite message stamp + render
+ ("var _am9={id:'msg_'+Date.now()+'_hb',role:'assistant',content:'<ws_call say=\"'+_say9.replace(/\"/g,'”')+'\"'+(_vk9?' kind=\"video\"':'')+'/>',friendId:cfg.id,senderName:cfgName(cfg),timestamp:Date.now(),proactive:true,wsResults:[{type:'call',ok:true,label:(_vk9?'视频':'')+'来电邀请已送达',say:_say9,video:_vk9}]};/* v164-p：视频来电 */",
+  "var _am9={id:'msg_'+Date.now()+'_hb',role:'assistant',content:'<ws_call say=\"'+_say9.replace(/\"/g,'”')+'\"'+(_vk9?' kind=\"video\"':'')+'/>',friendId:cfg.id,senderName:cfgName(cfg),timestamp:Date.now(),proactive:true,wsResults:[{type:'call',ok:true,label:(_vk9?'视频':'')+'来电邀请已送达',say:_say9,video:_vk9}]};if(_rt.threadId)_am9.threadId=_rt.threadId;/* hb-route v34 */"),
+ ("if(_activeCfg&&_activeCfg.id===cfg.id&&(typeof _activeThread==='undefined'||!_activeThread)){_msgs.push(_am9);var _bx9=convEl('cv-msgs');_bx9.appendChild(buildMsgEl(_am9,_msgs[_msgs.length-2]||null));_bx9.scrollTop=_bx9.scrollHeight}",
+  "if(_hbRoute.open(cfg,_rt.threadId)){_msgs.push(_am9);var _bx9=convEl('cv-msgs');_bx9.appendChild(buildMsgEl(_am9,_msgs[_msgs.length-2]||null));_bx9.scrollTop=_bx9.scrollHeight}"),
+ # proactive parts stamp + render
+ ("var am={id:'msg_'+(base+pi)+'_hb',role:'assistant',content:parts[pi].slice(0,600),friendId:cfg.id,senderName:cfgName(cfg),timestamp:base+pi,proactive:true};",
+  "var am={id:'msg_'+(base+pi)+'_hb',role:'assistant',content:parts[pi].slice(0,600),friendId:cfg.id,senderName:cfgName(cfg),timestamp:base+pi,proactive:true};if(_rt.threadId)am.threadId=_rt.threadId;/* hb-route v34 */"),
+ ("if(_activeCfg&&_activeCfg.id===cfg.id&&(typeof _activeThread==='undefined'||!_activeThread)){_msgs.push(am);var bx=convEl('cv-msgs');bx.appendChild(buildMsgEl(am,_msgs[_msgs.length-2]||null));bx.scrollTop=bx.scrollHeight}\n    (function(am)",
+  "if(_hbRoute.open(cfg,_rt.threadId)){_msgs.push(am);var bx=convEl('cv-msgs');bx.appendChild(buildMsgEl(am,_msgs[_msgs.length-2]||null));bx.scrollTop=bx.scrollHeight}\n    (function(am)"),
+ # wake path quiet time global
+ ("var lastTs=0;try{var lm=await dbLastByFriend(c.id);lastTs=(lm&&lm.timestamp)||0}catch(e){}/* v211-p：只读主线最新一条 */",
+  "var lastTs=0;try{lastTs=await _hbRoute.globalLast(c)}catch(e){}/* hb-route v34 */"),
+ # patrol: open topic counts as in-conversation; quiet time global
+ ("if(typeof _activeCfg!=='undefined'&&_activeCfg&&!(typeof _activeThread!=='undefined'&&_activeThread)&&String(_activeCfg.id||'').indexOf('group_')!==0){",
+  "if(typeof _activeCfg!=='undefined'&&_activeCfg&&String(_activeCfg.id||'').indexOf('group_')!==0){/* hb-route v34：开着话题也算在会话里 */"),
+ ("if(inConv){try{var mm=(typeof _msgs!=='undefined'&&_msgs&&_msgs.length)?_msgs[_msgs.length-1]:null;lastTs=(mm&&mm.timestamp)||0}catch(e){}}",
+  "if(inConv){try{lastTs=await _hbRoute.globalLast(cfg)}catch(e){}}/* hb-route v34：安静时长按全局最后互动 */"),
+ # friend list preview: latest across topics (incognito excluded)
+ ("const lasts=await Promise.all(_cfgs.map(c=>dbLastByFriend(c.id).catch(()=>null)));",
+  "const lasts=await Promise.all(_cfgs.map(c=>_hbRoute.previewLast(c.id).catch(()=>null)));/* hb-route v34：预览看全话题最新（无痕除外） */"),
+]
+for _old, _new in HB_REPL:
+    assert _old in html, 'HB anchor missing: ' + _old[:70]
+    html = html.replace(_old, _new, 1)
+print('hb-route v34 anchors applied:', len(HB_REPL))
+if 'id="ib-hb-route-js"' not in html:
+    html = html.replace("</head>", HB_JS + "\n</head>", 1)
+
 
 if 'id="ib-dmp-global-js"' not in html:
     html = html.replace("</head>", DMP_JS + "\n</head>", 1)
@@ -1381,7 +1675,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp32-blg4';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp34-blg4-up23';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1392,4 +1686,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp32-blg4" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp34-blg4-up23" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
