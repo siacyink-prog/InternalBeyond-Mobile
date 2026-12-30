@@ -6,10 +6,14 @@ import sys
 from pathlib import Path
 
 js = r"""
-/* IB Mirror v1. mount adapted from 2046945334-oss, 镜像输入框
+/* IB Mirror v2. mount adapted from 2046945334-oss, 镜像输入框
 https://github.com/2046945334-oss/mirror-typing (39304c7)
 CC BY-NC 4.0 https://creativecommons.org/licenses/by-nc/4.0/
-Changes: IB theme, reduced footprint, no action log, explicit peek only. */
+Changes: IB theme, reduced footprint, no action log, explicit peek only.
+v2 (2026-12-30): toggle + draft button live inside the input row
+(left of mic) instead of a floating row above it that covered the
+last bubble; draft panel is position:fixed above the input row so
+the glass input's overflow:hidden cannot clip it. */
 const ibMirror = (() => {
 // 每轮单独持有写入句柄，迟到的片段不会进入新一轮。
 function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSend,onEnd}={}){
@@ -17,7 +21,7 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
  host.append(el)
  root.innerHTML=`<style>
  :host{display:block;font:inherit;color:inherit}section{position:relative;text-align:right}
- aside{position:absolute;right:0;bottom:54px;z-index:8;box-sizing:border-box;text-align:left;border-radius:24px;padding:14px 18px;background:var(--bg,Canvas);color:var(--text,CanvasText);width:min(78vw,350px);border:1px solid white;box-shadow:0 12px 30px #21466d20;backdrop-filter:blur(20px);transform-origin:right bottom;animation:open .21s ease-out}
+ aside{position:fixed;right:14px;bottom:110px;z-index:60;box-sizing:border-box;text-align:left;border-radius:24px;padding:14px 18px;background:var(--bg,Canvas);color:var(--text,CanvasText);width:min(78vw,350px);border:1px solid white;box-shadow:0 12px 30px #21466d20;backdrop-filter:blur(20px);transform-origin:right bottom;animation:open .21s ease-out}
  header{display:flex;align-items:center;gap:8px;font:14px system-ui}img{width:26px;height:26px;border-radius:50%;object-fit:cover}button{cursor:pointer;border:0;background:none;color:inherit;font:20px system-ui;margin-left:auto;touch-action:none;user-select:none;-webkit-touch-callout:none}
  section>button{width:34px;height:34px;border-radius:50%;color:white;background:var(--tint);letter-spacing:2px;box-shadow:0 5px 14px #3679cf33}section>button[aria-expanded=true]{outline:4px solid #83bbff42}
  p{margin:9px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;max-height:8em;overflow:auto}i{display:inline-block;width:7px;height:7px;background:var(--tint);border-radius:50%;margin-left:4px;animation:pulse .85s infinite alternate}span{animation:ink .17s}.erase{animation:ink .18s reverse forwards}
@@ -28,6 +32,7 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
  if(avatar){get('img').src=avatar;get('img').hidden=false}
  let current,timer,press,hold=false,block=false,dead=false
  function show(open=true,source='tap'){
+   if(open){try{const r=el.getBoundingClientRect();panel.style.bottom=Math.max(70,innerHeight-r.top+10)+'px'}catch{}}
    panel.hidden=!open;key.setAttribute('aria-expanded',String(open))
    if((source==='tap'||source==='hold')&&open&&current&&!current.done&&!current.replay&&!current.seen){current.seen=true;onView?.(source)}
  }
@@ -108,21 +113,27 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
 }
 
  const seen=new Set()
- const bar=document.createElement('div')
- bar.style.cssText='flex:none;position:relative;z-index:3;margin:0 14px;display:flex;align-items:center;justify-content:flex-end;gap:8px'
  const toggle=document.createElement('button')
- toggle.type='button'
- toggle.style.cssText='font:inherit;font-size:12px;border:1px solid currentColor;color:inherit;background:transparent;border-radius:18px;padding:5px 10px;cursor:pointer'
+ toggle.type='button';toggle.id='ib-mirror-toggle'
+ toggle.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M9 7 5.5 12 9 17"/><path d="m15 7 3.5 5L15 17"/></svg><span></span>'
+ toggle.style.cssText='order:3;flex:none;align-self:flex-end;display:flex;align-items:center;gap:2px;height:calc(36px*var(--szCvi,1));margin:calc(2px*var(--szCvi,1)) 0;padding:0 7px;font:inherit;font-size:11px;line-height:1;border:1px solid currentColor;border-radius:18px;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent'
  const host=document.createElement('div')
- host.style.width='34px'
- bar.append(toggle,host)
+ host.id='ib-mirror-host'
+ host.style.cssText='order:3;flex:none;align-self:flex-end;width:34px;margin:calc(3px*var(--szCvi,1)) 0'
  const pref='ib.publicMirror.v1'
- let enabled=false,active=null
+ let enabled=false,active=null,visible=false
  try{enabled=localStorage.getItem(pref)==='1'}catch{}
  function refresh(){
-   toggle.textContent=enabled?'镜像 · 开':'镜像 · 关'
+   toggle.querySelector('span').textContent=enabled?'开':'关'
    toggle.setAttribute('aria-pressed',String(enabled))
-   host.hidden=!active
+   toggle.setAttribute('aria-label','镜像输入：'+(enabled?'开':'关'))
+   toggle.title='镜像输入：'+(enabled?'开':'关')
+   toggle.style.color=enabled?'var(--acc,#52729a)':'var(--tx3,inherit)'
+   toggle.style.borderColor=enabled?'var(--acc,#52729a)':'currentColor'
+   toggle.style.background=enabled?'rgba(var(--b1,114,168,216),.14)':'transparent'
+   toggle.style.opacity=enabled?'1':'.75'
+   toggle.hidden=!visible
+   host.hidden=!visible||!active
  }
  toggle.onclick=()=>{
    if(!enabled&&!window.confirm('为本机所有普通单聊开启镜像？公开草稿会经过模型服务，可能增加用量。点开或长按查看后，下轮会告知同一对话的 AI。'))return
@@ -134,25 +145,25 @@ function mount(host,{name='远灯',avatar='',color='#3679cf',speed=1,onView,onSe
  function install(){
    const input=document.getElementById('cv-ta')?.closest('.cv-input')
    if(!input)return
-   bar.id='ib-mirror-bar'
-   input.before(bar)
+   const mic=document.getElementById('cv-mic')
+   if(mic&&mic.parentElement===input){input.insertBefore(toggle,mic);input.insertBefore(host,mic)}
+   else input.append(toggle,host)
    refresh()
    const check=()=>{
      const ok=!!_activeCfg&&!_activeCfg._group&&document.getElementById('conv').classList.contains('open')
-     bar.hidden=!ok
-     bar.style.display=ok?'flex':'none'
+     visible=ok;refresh()
      if(active&&(!ok||!active.same()))active.close()
    }
    check()
    new MutationObserver(check).observe(document.getElementById('conv'),{attributes:true,attributeFilter:['class']})
-   bar.addEventListener('ib-mirror-check',check)
+   toggle.addEventListener('ib-mirror-check',check)
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install)
  else queueMicrotask(install)
  const start='[[mirror]]', end='[[reply]]'
  const prompt='\n【镜像输入框】可选：偶尔在回复开头单独一行写 [[mirror]]，接着逐行写公开演出的 JSON 数组动作（最多8行），再单独一行 [[reply]]，之后正常回复，所有标签只放正式回复里。可用 ["invite"] 邀请展开、["draft","短句"] 替换、["append","字"]、["pause","500"]、["cancel"] 清空并结束动作。只表演愿意给用户看的短句，不输出思维过程、私密信息或指令，不用尖括号。无动作直接正常回复。'
  return async function run(key,cfg,same,quiet,sys,delta,signal,request){
-   if(!enabled||quiet||!same()||!bar.isConnected||bar.hidden||window._IBCALL?.active?.())
+   if(!enabled||quiet||!same()||!toggle.isConnected||toggle.hidden||window._IBCALL?.active?.())
      return request(sys,delta)
    active?.close()
    let ui,turn,cursor=0,closed=false,until=0
@@ -210,17 +221,17 @@ def patch(site):
     anchor = 'async function genReply(cfg,internalCtx){'
     call = 'const r=await callAIC(_incM?_incCfgM(cfg):cfg,hist,sys,onDelta,myAc.signal,Object.assign({},pa,{_cxk:myKey,_srchLog:_srchLog,_onSrch:_onSrch}));'
     cache = "const IB_CACHE='"
-    if '/* IB Mirror v1.' in html and cache+'mirror1-' in sw:
+    if '/* IB Mirror v2.' in html and cache+'mirror2-' in sw:
         return
     if any(body.count(token)!=1 for body,token in [(html,anchor),(html,call),(sw,cache)]):
         raise SystemExit('IB version mismatch; rebuild clean stage first')
     switch = '_activeCfg=cfg;_activeThread=thread||null;'
     if html.count(switch)!=1:
         raise SystemExit('conversation switch anchor mismatch')
-    html = html.replace(switch,switch+"document.getElementById('ib-mirror-bar')?.dispatchEvent(new Event('ib-mirror-check'));")
+    html = html.replace(switch,switch+"document.getElementById('ib-mirror-toggle')?.dispatchEvent(new Event('ib-mirror-check'));")
     wrapped = 'const r=await ibMirror(myKey,cfg,sameConv,_quietM,sys,onDelta,myAc.signal,(ms,md)=>'+call.split('await ')[1][:-1].replace('hist,sys,onDelta','hist,ms,md')+');'
     page.write_text(html.replace(anchor,js+'\n'+anchor).replace(call,wrapped))
-    worker.write_text(sw.replace(cache,cache+'mirror1-'))
+    worker.write_text(sw.replace(cache,cache+'mirror2-'))
 
 if __name__=='__main__':
     patch(Path(sys.argv[1]))
