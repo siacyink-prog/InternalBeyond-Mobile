@@ -1674,11 +1674,12 @@ var prefs={theme:'default'};
 try{var p0=JSON.parse(localStorage.getItem(KEY)||'{}');if(p0&&THEMES[p0.theme])prefs.theme=p0.theme}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
 function svgUri(svg){return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")'}
-/* felt1: real fibre texture, not a dot grid. Two stitched feTurbulence
-   tiles as data URIs: fine grain (isotropic) + long fibres (anisotropic
-   baseFrequency = streaks). Static background-image, painted once and
-   tiled by the compositor — no animation, no repaint flicker. Each URI
-   is ~350 bytes; tile 180px so repetition is not visible at 390px. */
+/* felt2: plush, not wood. felt1's anisotropic long-fibre layer
+   (baseFrequency '0.012 0.32') read as wood grain on cream — removed.
+   Now strictly isotropic: large soft light/shadow clouds (low freq)
+   + fine grain (high freq), all low alpha, matte absorbent surface.
+   soft<1 for bubbles/input so text stays readable. Static data-URI
+   tiles, painted once — no animation, no repaint flicker. */
 function feltUri(rgb,alpha,freq,seed){
  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180">'
  +'<filter id="f"><feTurbulence type="fractalNoise" baseFrequency="'+freq+'" numOctaves="2" seed="'+seed+'" stitchTiles="stitch"/>'
@@ -1686,13 +1687,15 @@ function feltUri(rgb,alpha,freq,seed){
  +'<rect width="180" height="180" filter="url(#f)"/></svg>';
  return svgUri(svg);
 }
-function feltLayers(dark){
- /* dark felt: light fibres on deep ground; light felt: warm shadow fibres
-    plus a whisper of white fluff on top */
+function feltLayers(dark,soft){
+ soft=soft||1;
  var sh=dark?[0.95,0.90,0.80]:[0.42,0.30,0.22];
  var hi=dark?[1,1,1]:[1,0.99,0.96];
- return feltUri(sh,dark?0.16:0.20,'0.9',7)+','+feltUri(sh,dark?0.22:0.26,'0.012 0.32',11)
-  +','+feltUri(hi,dark?0.10:0.22,'0.55',3);
+ function a(x){return Math.round(x*soft*1000)/1000}
+ return feltUri(sh,a(dark?0.07:0.10),'0.011',11)
+  +','+feltUri(hi,a(dark?0.06:0.12),'0.014',3)
+  +','+feltUri(sh,a(dark?0.05:0.07),'0.9',7)
+  +','+feltUri(hi,a(dark?0.04:0.06),'0.65',19);
 }
 function variantCss(id,t,mode){
  var v=t[mode],dark=mode==='dark';
@@ -1708,15 +1711,15 @@ function variantCss(id,t,mode){
  s+=NB+'{--bgimg:'+v.bg+'!important}';
  s+=NB+' #conv::after,'+NB+' #cv-fogbg::after{background-image:'
   +'var(--ib-felt-'+(dark?'d':'l')+'),linear-gradient(180deg,transparent,'+v.fog+')'
-  +';background-size:180px 180px,180px 180px,140px 140px,cover}';
+  +';background-size:260px 260px,220px 220px,180px 180px,160px 160px,cover}';
  /* torn-paper bubbles: irregular radius + stitch dashed inner line.
     No !important: custom scheme / lab rules (all !important) override. */
  s+=B+' #cv-msgs .m:not(.user):not(.bs-msg),'+B+' #cv-msgs .m.bs-msg:not(.user) .bs-seg{'
-  +'background-image:var(--ib-felt-'+(dark?'d':'l')+');background-color:'+v.bubAi+';color:'+v.bubAiTx+';--tx:'+v.bubAiTx+';--tx2:'+v.tx2
+  +'background-image:var(--ib-felt-b'+(dark?'d':'l')+');background-color:'+v.bubAi+';color:'+v.bubAiTx+';--tx:'+v.bubAiTx+';--tx2:'+v.tx2
   +';border:1px solid '+v.bubBorder+';border-radius:'+t.radius
   +';box-shadow:0 1px 0 '+v.bubBorder+',0 5px 14px rgba(40,30,20,.20),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 3px '+v.bubAi+',inset 0 0 0 4px '+v.line+';text-shadow:none}';
  s+=B+' #cv-msgs .m.user:not(.bs-msg),'+B+' #cv-msgs .m.user.bs-msg .bs-seg{'
-  +'background-image:var(--ib-felt-'+(dark?'l':'d')+');background-color:'+v.bubUser+';color:'+v.bubUserTx+';--tx:'+v.bubUserTx+';--tx2:'+v.bubUserTx
+  +'background-image:var(--ib-felt-b'+(dark?'l':'d')+');background-color:'+v.bubUser+';color:'+v.bubUserTx+';--tx:'+v.bubUserTx+';--tx2:'+v.bubUserTx
   +';border:1px solid '+v.bubBorder+';border-radius:'+t.radiusU
   +';box-shadow:0 1px 0 '+v.bubBorder+',0 5px 14px rgba(40,30,20,.24),inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 3px '+v.bubUser+',inset 0 0 0 4px rgba(255,255,255,.30);text-shadow:none}';
  /* thinking indicator: motif replaces the ▸ glyph, sways while live */
@@ -1726,7 +1729,7 @@ function variantCss(id,t,mode){
  s+=B+' .think-t .think-label{color:'+v.tx2+'}';
  s+=B+' .think-b{border-left:2px dashed '+v.line+';color:'+v.tx+'}';
  /* input + glass zones follow the palette */
- s+=B+' .cv-input{background-image:var(--ib-felt-'+(dark?'d':'l')+');background-color:'+v.input+';border:1px dashed '+v.line+';border-radius:24px 20px 24px 20px/20px 24px 20px 24px}';
+ s+=B+' .cv-input{background-image:var(--ib-felt-b'+(dark?'d':'l')+');background-color:'+v.input+';border:1px dashed '+v.line+';border-radius:24px 20px 24px 20px/20px 24px 20px 24px}';
  s+=B+' .cv-input textarea{color:'+v.tx+'}';
  s+=B+' .set-card,'+B+' .card{background:'+v.card+';border:1px dashed '+v.line+'}';
  s+=B+' .sc-t{color:'+v.acc+'}';
@@ -1735,7 +1738,7 @@ function variantCss(id,t,mode){
  return s;
 }
 function themeCss(){
- var s='body[data-ib-theme]{--ib-felt-l:'+feltLayers(false)+';--ib-felt-d:'+feltLayers(true)+'}'
+ var s='body[data-ib-theme]{--ib-felt-l:'+feltLayers(false)+';--ib-felt-d:'+feltLayers(true)+';--ib-felt-bl:'+feltLayers(false,0.45)+';--ib-felt-bd:'+feltLayers(true,0.45)+'}'
   +'@keyframes ibThemeSway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}}'
   +'@media(prefers-reduced-motion:reduce){body[data-ib-theme] .think.tk-live .think-t::before{animation:none}}'
   +'#ib-theme-deco{position:fixed;right:8px;bottom:calc(104px + var(--sab,0px));z-index:6;display:none;gap:2px;pointer-events:none;opacity:.92;filter:drop-shadow(0 3px 6px rgba(40,30,20,.25))}'
@@ -2016,7 +2019,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
