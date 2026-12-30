@@ -1649,7 +1649,7 @@ var THEMES={
  'default':{name:'默认',sub:'现在的样子 · 美化包与装扮照旧',sw:['#F2F7FD','#A94D71','#5E84AC']},
  candy:{name:'拐棍糖圣诞',sub:'毛毡底 · 撕边纸气泡 · 拐棍糖思考',sw:['#F6EFE3','#C0392B','#2E5E43'],
   think:caneSvg,deco:function(){return sockSvg()+caneSvg()},
-  radius:'18px 22px 20px 24px/22px 18px 24px 20px',radiusU:'22px 18px 24px 20px/18px 24px 20px 22px',
+  radius:'23px 15px 26px 14px/15px 25px 14px 24px',radiusU:'15px 25px 14px 24px/24px 14px 25px 15px',
   light:{bg:'linear-gradient(180deg,#F7F0E1,#F1E6D2 55%,#EBDCC3)',acc:'#B03A2E',accRgb:'176,58,46',
    sheet:'#FBF5E9',card:'rgba(255,250,240,.82)',tx:'#3B2A22',tx2:'#7A5C4C',line:'rgba(176,58,46,.35)',
    bubAi:'#FFF9EF',bubAiTx:'#3B2A22',bubUser:'#B03A2E',bubUserTx:'#FFF7EC',bubBorder:'rgba(122,92,76,.45)',
@@ -1660,7 +1660,7 @@ var THEMES={
    fog:'rgba(24,36,28,.72)',input:'rgba(34,49,40,.92)',tex:'rgba(243,233,215,.06)',tex2:'rgba(224,138,123,.06)'}},
  mist:{name:'雾蓝手账',sub:'雾蓝米白 · 撕边纸 · 吊牌与怀表',sw:['#EEF2F7','#33507A','#C9A86A'],
   think:watchSvg,deco:function(){return tagSvg()+watchSvg()},
-  radius:'16px 20px 18px 22px/20px 16px 22px 18px',radiusU:'20px 16px 22px 18px/16px 22px 18px 20px',
+  radius:'20px 13px 23px 12px/13px 22px 12px 21px',radiusU:'13px 22px 12px 21px/21px 12px 22px 13px',
   light:{bg:'linear-gradient(180deg,#EEF2F7,#E4EBF3 55%,#D9E3EE)',acc:'#33507A',accRgb:'51,80,122',
    sheet:'#FBF7EE',card:'rgba(251,247,238,.85)',tx:'#2C3E55',tx2:'#5E7AA0',line:'rgba(94,122,160,.4)',
    bubAi:'#FBF7EE',bubAiTx:'#2C3E55',bubUser:'#33507A',bubUserTx:'#F4F8FD',bubBorder:'rgba(94,122,160,.5)',
@@ -1674,6 +1674,26 @@ var prefs={theme:'default'};
 try{var p0=JSON.parse(localStorage.getItem(KEY)||'{}');if(p0&&THEMES[p0.theme])prefs.theme=p0.theme}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
 function svgUri(svg){return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'")'}
+/* felt1: real fibre texture, not a dot grid. Two stitched feTurbulence
+   tiles as data URIs: fine grain (isotropic) + long fibres (anisotropic
+   baseFrequency = streaks). Static background-image, painted once and
+   tiled by the compositor — no animation, no repaint flicker. Each URI
+   is ~350 bytes; tile 180px so repetition is not visible at 390px. */
+function feltUri(rgb,alpha,freq,seed){
+ var svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180">'
+ +'<filter id="f"><feTurbulence type="fractalNoise" baseFrequency="'+freq+'" numOctaves="2" seed="'+seed+'" stitchTiles="stitch"/>'
+ +'<feColorMatrix type="matrix" values="0 0 0 0 '+rgb[0]+' 0 0 0 0 '+rgb[1]+' 0 0 0 0 '+rgb[2]+' 0 0 0 '+alpha+' 0"/></filter>'
+ +'<rect width="180" height="180" filter="url(#f)"/></svg>';
+ return svgUri(svg);
+}
+function feltLayers(dark){
+ /* dark felt: light fibres on deep ground; light felt: warm shadow fibres
+    plus a whisper of white fluff on top */
+ var sh=dark?[0.95,0.90,0.80]:[0.42,0.30,0.22];
+ var hi=dark?[1,1,1]:[1,0.99,0.96];
+ return feltUri(sh,dark?0.16:0.20,'0.9',7)+','+feltUri(sh,dark?0.22:0.26,'0.012 0.32',11)
+  +','+feltUri(hi,dark?0.10:0.22,'0.55',3);
+}
 function variantCss(id,t,mode){
  var v=t[mode],dark=mode==='dark';
  var B='body[data-ib-theme="'+id+'"]'+(dark?'.theme-infernal':':not(.theme-infernal)');
@@ -1687,18 +1707,18 @@ function variantCss(id,t,mode){
     would inherit our background-size and shrink to a 7px tile. */
  s+=NB+'{--bgimg:'+v.bg+'!important}';
  s+=NB+' #conv::after,'+NB+' #cv-fogbg::after{background-image:'
-  +'radial-gradient('+v.tex+' 1px,transparent 1.4px),radial-gradient('+v.tex2+' 1px,transparent 1.4px),linear-gradient(180deg,transparent,'+v.fog+')'
-  +';background-size:7px 7px,11px 11px,cover;background-position:0 0,3px 5px,center}';
+  +'var(--ib-felt-'+(dark?'d':'l')+'),linear-gradient(180deg,transparent,'+v.fog+')'
+  +';background-size:180px 180px,180px 180px,140px 140px,cover}';
  /* torn-paper bubbles: irregular radius + stitch dashed inner line.
     No !important: custom scheme / lab rules (all !important) override. */
  s+=B+' #cv-msgs .m:not(.user):not(.bs-msg),'+B+' #cv-msgs .m.bs-msg:not(.user) .bs-seg{'
-  +'background:'+v.bubAi+';color:'+v.bubAiTx+';--tx:'+v.bubAiTx+';--tx2:'+v.tx2
+  +'background-image:var(--ib-felt-'+(dark?'d':'l')+');background-color:'+v.bubAi+';color:'+v.bubAiTx+';--tx:'+v.bubAiTx+';--tx2:'+v.tx2
   +';border:1px solid '+v.bubBorder+';border-radius:'+t.radius
-  +';box-shadow:0 3px 10px rgba(40,30,20,.14),inset 0 0 0 3px '+v.bubAi+',inset 0 0 0 4px '+v.line+';text-shadow:none}';
+  +';box-shadow:0 1px 0 '+v.bubBorder+',0 5px 14px rgba(40,30,20,.20),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 3px '+v.bubAi+',inset 0 0 0 4px '+v.line+';text-shadow:none}';
  s+=B+' #cv-msgs .m.user:not(.bs-msg),'+B+' #cv-msgs .m.user.bs-msg .bs-seg{'
-  +'background:'+v.bubUser+';color:'+v.bubUserTx+';--tx:'+v.bubUserTx+';--tx2:'+v.bubUserTx
+  +'background-image:var(--ib-felt-'+(dark?'l':'d')+');background-color:'+v.bubUser+';color:'+v.bubUserTx+';--tx:'+v.bubUserTx+';--tx2:'+v.bubUserTx
   +';border:1px solid '+v.bubBorder+';border-radius:'+t.radiusU
-  +';box-shadow:0 3px 10px rgba(40,30,20,.18),inset 0 0 0 3px '+v.bubUser+',inset 0 0 0 4px rgba(255,255,255,.35);text-shadow:none}';
+  +';box-shadow:0 1px 0 '+v.bubBorder+',0 5px 14px rgba(40,30,20,.24),inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 3px '+v.bubUser+',inset 0 0 0 4px rgba(255,255,255,.30);text-shadow:none}';
  /* thinking indicator: motif replaces the ▸ glyph, sways while live */
  s+=B+' .think-t::before{content:"";width:17px;height:17px;flex:none;background:'+svgUri(t.think())+' center/contain no-repeat;transform:none}';
  s+=B+' .think.open .think-t::before{transform:rotate(14deg)}';
@@ -1706,7 +1726,7 @@ function variantCss(id,t,mode){
  s+=B+' .think-t .think-label{color:'+v.tx2+'}';
  s+=B+' .think-b{border-left:2px dashed '+v.line+';color:'+v.tx+'}';
  /* input + glass zones follow the palette */
- s+=B+' .cv-input{background:'+v.input+';border:1px dashed '+v.line+';border-radius:24px 20px 24px 20px/20px 24px 20px 24px}';
+ s+=B+' .cv-input{background-image:var(--ib-felt-'+(dark?'d':'l')+');background-color:'+v.input+';border:1px dashed '+v.line+';border-radius:24px 20px 24px 20px/20px 24px 20px 24px}';
  s+=B+' .cv-input textarea{color:'+v.tx+'}';
  s+=B+' .set-card,'+B+' .card{background:'+v.card+';border:1px dashed '+v.line+'}';
  s+=B+' .sc-t{color:'+v.acc+'}';
@@ -1715,7 +1735,8 @@ function variantCss(id,t,mode){
  return s;
 }
 function themeCss(){
- var s='@keyframes ibThemeSway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}}'
+ var s='body[data-ib-theme]{--ib-felt-l:'+feltLayers(false)+';--ib-felt-d:'+feltLayers(true)+'}'
+  +'@keyframes ibThemeSway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}}'
   +'@media(prefers-reduced-motion:reduce){body[data-ib-theme] .think.tk-live .think-t::before{animation:none}}'
   +'#ib-theme-deco{position:fixed;right:8px;bottom:calc(104px + var(--sab,0px));z-index:6;display:none;gap:2px;pointer-events:none;opacity:.92;filter:drop-shadow(0 3px 6px rgba(40,30,20,.25))}'
   +'#ib-theme-deco svg{width:40px;height:40px}'
@@ -1959,7 +1980,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1970,4 +1991,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
