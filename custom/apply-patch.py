@@ -149,7 +149,7 @@ function _tcBindLines(root){
 function _tcMoveOps(thinkB){
  try{
    var row=thinkB.closest('.mrow');if(!row)return;
-   var ops=row.querySelectorAll('.ws-op-card');
+   var ops=row.querySelectorAll('.ws-op-card:not(.lv-card):not(.ib-wsl)');/* flk1: live-preview card (ws_create html) belongs in the bubble; moving it into think-b every scan fought IBLv.put, reloading its iframe each frame = whole-view flicker while he writes HTML, final render stranded in Thought process */
    if(!ops.length)return;
    var box=thinkB.querySelector(':scope > .tc-ops');
    if(!box){box=document.createElement('div');box.className='tc-ops';thinkB.appendChild(box)}
@@ -269,6 +269,56 @@ var _tcOrigPrev=window._msgPreview;
 if(typeof _tcOrigPrev==='function'&&!_tcOrigPrev._tcWrapped){var wp=function(m){return _tcStrip(_tcOrigPrev(m))};wp._tcWrapped=true;window._msgPreview=wp}
 var _tcOrigStrip=window._mdStrip;
 if(typeof _tcOrigStrip==='function'&&!_tcOrigStrip._tcWrapped){var ws2=function(s){return _tcOrigStrip(_tcStrip(s))};ws2._tcWrapped=true;window._mdStrip=ws2}
+
+/* flk1: preserve live-preview card node across streaming paints.
+   IBLv.put diffs by HTML string; growing text before the solo card made
+   it remove + re-insert the card node every frame, destroying/reloading
+   the preview iframe and collapsing bubble height (scroll flicker).
+   Wrap put: if a solo card already lives in the host, rebuild only the
+   text segments around it and never detach the card node. */
+function _flkInstallPut(){
+ try{
+  if(!window.IBLv||typeof window.IBLv.put!=='function')return false;
+  if(window.IBLv.put._flkWrapped)return true;
+  var origPut=window.IBLv.put;
+  var wrapped=function(host,P){
+   try{
+    var soloIdx=-1;
+    if(P&&P.solo){for(var i=0;i<P.length;i++){if(P.solo[i]){soloIdx=i;break}}}
+    var card=soloIdx>=0?host.querySelector(':scope > .lv-card, :scope > .ib-wsl'):null;
+    if(!card||card.parentNode!==host)return origPut(host,P);
+    var mb=host.closest?host.closest('.m'):null;if(mb)mb.classList.add('bs-msg');
+    var md=host.classList.contains('mdr');
+    /* remove every non-card child; card node itself is never touched */
+    var kids=Array.prototype.slice.call(host.childNodes);
+    kids.forEach(function(n){if(n!==card)n.remove()});
+    host.classList.remove('mdr');
+    function segEl(html){
+     var g=document.createElement('div');g.className='bs-seg'+(md?' mdr':'');
+     try{if(typeof _ibBfObs==='function')_ibBfObs(g)}catch(e){}
+     g.innerHTML=html;return g;
+    }
+    var before=[],after=[];
+    for(var j=0;j<P.length;j++){
+     if(j===soloIdx)continue;
+     if(!P[j]||!String(P[j]).replace(/<br\s*\/?>/gi,'').trim())continue;
+     (j<soloIdx?before:after).push(P[j]);
+    }
+    /* merge consecutive text parts into one segment each side, mirroring
+       upstream put() grouping into a single trailing .bs-seg */
+    if(before.length)host.insertBefore(segEl(before.join('')),card);
+    if(after.length)host.appendChild(segEl(after.join('')));
+    host._ibLvD={p:P.slice(),k:P.map(function(){return[]}),n:host.childNodes.length,md:md};
+    host._ibStD=null;
+   }catch(e){return origPut(host,P)}
+  };
+  wrapped._flkWrapped=true;
+  window.IBLv.put=wrapped;
+  return true;
+ }catch(e){return false}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_flkInstallPut);else _flkInstallPut();
+var _flkTries=0,_flkTimer=setInterval(function(){if(_flkInstallPut()||++_flkTries>40)clearInterval(_flkTimer)},500);
 }catch(e){}
 })();
 </script>"""
@@ -1865,7 +1915,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1876,4 +1926,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
