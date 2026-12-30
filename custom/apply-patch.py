@@ -1598,13 +1598,20 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-/* ---- ib-theme v35: built-in theme switcher (Settings > Visual) ----
+/* ---- ib-theme v35 + thbg1: built-in theme switcher (Settings > Visual) ----
    Theme = base layer only. Priority, highest first:
-     per-TA chat background (#conv::before !important) >
+     her own background (per-TA / chatBg / siteBg / skin bgimg) >
      custom bubble scheme / Bubble Lab (all !important) >
      theme (no !important on bubbles) >
      Dear My Poison pink layer (suppressed while a theme is on;
      skin data untouched, returns when theme = default).
+   thbg1: v35 put the felt texture on #conv::before with
+   background-size:7px/11px — her per-TA background only overrides
+   background-image (!important), so the 7px size applied to HER image
+   layer and shrank it to an invisible tile. Texture+fog now live on
+   ::after, and syncBg() adds body.ib-theme-hasbg whenever she has her
+   own background set, which gates off the theme backdrop entirely
+   (theme keeps bubbles/deco/thinking/input only).
    Adding a theme later = add one THEMES entry (palette + motif);
    CSS is generated from the entry, the picker renders from the registry.
    Choice persists in localStorage ib_theme_prefs (per device, like the
@@ -1671,15 +1678,17 @@ function variantCss(id,t,mode){
  var v=t[mode],dark=mode==='dark';
  var B='body[data-ib-theme="'+id+'"]'+(dark?'.theme-infernal':':not(.theme-infernal)');
  var s='';
- s+=B+'{--bgimg:'+v.bg+'!important;--acc:'+v.acc+';--acc-rgb:'+v.accRgb+';--tx:'+v.tx+';--tx2:'+v.tx2
+ var NB='body[data-ib-theme="'+id+'"]:not(.ib-theme-hasbg)'+(dark?'.theme-infernal':':not(.theme-infernal)');
+ s+=B+'{--acc:'+v.acc+';--acc-rgb:'+v.accRgb+';--tx:'+v.tx+';--tx2:'+v.tx2
   +';--sheetSolid:'+v.sheet+';--card:'+v.card+';--topFog:'+v.fog+';--topFogS:'+v.sheet+';--cvFog:'+v.fog
   +';--o2tx:'+v.tx+';--o2tx2:'+v.tx2+';--o2line:'+v.line+';--o2acc:'+v.acc+'}';
- /* felt / paper texture on the chat backdrop; per-TA background
-    (#conv::before background-image !important) still wins over this */
- s+=B+' #conv::before,'+B+' #cv-fogbg::before{background-image:'
-  +'radial-gradient('+v.tex+' 1px,transparent 1.4px),radial-gradient('+v.tex2+' 1px,transparent 1.4px),'+v.bg
+ /* theme backdrop only when she has NO background of her own (thbg1).
+    Never touch #conv::before sizing: her background-image (!important)
+    would inherit our background-size and shrink to a 7px tile. */
+ s+=NB+'{--bgimg:'+v.bg+'!important}';
+ s+=NB+' #conv::after,'+NB+' #cv-fogbg::after{background-image:'
+  +'radial-gradient('+v.tex+' 1px,transparent 1.4px),radial-gradient('+v.tex2+' 1px,transparent 1.4px),linear-gradient(180deg,transparent,'+v.fog+')'
   +';background-size:7px 7px,11px 11px,cover;background-position:0 0,3px 5px,center}';
- s+=B+' #conv::after{background:linear-gradient(180deg,transparent,'+v.fog+')}';
  /* torn-paper bubbles: irregular radius + stitch dashed inner line.
     No !important: custom scheme / lab rules (all !important) override. */
  s+=B+' #cv-msgs .m:not(.user):not(.bs-msg),'+B+' #cv-msgs .m.bs-msg:not(.user) .bs-seg{'
@@ -1732,7 +1741,33 @@ function themeCss(){
  return s;
 }
 var styleEl=null,decoEl=null,cardEl=null;
+function syncBg(){
+ /* thbg1: does she have her own background? per-TA (#ib-blpf-bg),
+    global site/chat/page bg (#ui-user-bg), or skin-pack bgimg (inline
+    --bgimg on body). If yes the theme backdrop steps aside entirely. */
+ var has=false;
+ try{
+  var a=document.getElementById('ib-blpf-bg');
+  if(a&&/#conv::before/.test(a.textContent||''))has=true;
+  var b=document.getElementById('ui-user-bg');
+  if(b&&/(#conv::before|body::before|--bgimg)/.test(b.textContent||''))has=true;
+  if(document.body&&document.body.style&&document.body.style.getPropertyValue('--bgimg'))has=true;
+ }catch(e){}
+ if(document.body)document.body.classList.toggle('ib-theme-hasbg',has);
+ return has;
+}
+var bgObs=null;
+function watchBg(){
+ if(bgObs||typeof MutationObserver==='undefined'||!document.head)return;
+ var pend=false;
+ bgObs=new MutationObserver(function(){
+  if(pend)return;pend=true;
+  setTimeout(function(){pend=false;syncBg()},60);
+ });
+ bgObs.observe(document.head,{childList:true,subtree:true,characterData:true});
+}
 function apply(){
+ syncBg();watchBg();
  if(!styleEl){styleEl=document.createElement('style');styleEl.id='ib-theme-css';styleEl.textContent=themeCss()}
  if(!styleEl.parentNode)document.head.appendChild(styleEl);
  if(!decoEl){decoEl=document.createElement('div');decoEl.id='ib-theme-deco';decoEl.setAttribute('aria-hidden','true')}
@@ -1780,7 +1815,7 @@ function ensureCard(){
  }
  syncCard();
 }
-function boot(){apply();ensureCard();setInterval(function(){ensureCard();if(prefs.theme!=='default'&&document.body.getAttribute('data-ib-theme')!==prefs.theme)apply()},2000);
+function boot(){apply();ensureCard();setInterval(function(){ensureCard();syncBg();if(prefs.theme!=='default'&&document.body.getAttribute('data-ib-theme')!==prefs.theme)apply()},2000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden){apply();ensureCard()}})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 window._ibTheme={list:function(){return Object.keys(THEMES)},get:function(){return prefs.theme},
@@ -1924,7 +1959,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
@@ -1935,4 +1970,4 @@ race_old = "      var fast=new Promise(function(res){setTimeout(function(){res(c
 if race_old in sw:
     sw = sw.replace(race_old, "      return cached;/* cache-first: instant open, net revalidates cache in background (waitUntil above) */", 1)
 swp.write_text(sw, encoding="utf-8")
-print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
+print("ib-sw.js patched:", "ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1" in sw and "/sync/" in sw and "/ib-imgedit.js" in sw)
