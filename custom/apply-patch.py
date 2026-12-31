@@ -1969,6 +1969,96 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 window._ibDl1={scan:scan,fname:fname};
 })();
+/* ---- ib-full1: fullscreen view for HTML previews ----
+   The ICode run sheet (#sheet-icrun) fixes its preview box at 46vh
+   with overflow:hidden; pages designed for a full screen (the
+   countdown letter) get their bottom cropped and the page itself
+   does not scroll. The bubble live-preview card has an upstream
+   maximise key but it is a tiny unlabelled icon shown only while
+   the preview is open. This adds a labelled 全屏查看 button to the
+   run sheet and beside the dl1 download button on live-preview
+   cards, opening the same document (existing iframe srcdoc, so the
+   injected doc/relative refs are preserved) in a 100dvh overlay
+   with the same sandbox. Also raises the sheet preview box. */
+(function(){
+var CSS='#icr-box{height:56dvh!important;overflow:auto;-webkit-overflow-scrolling:touch}'
++'#ib-full1-ov{position:fixed;inset:0;height:100dvh;z-index:90;display:none;flex-direction:column;background:var(--sheet,#f4f8fd)}'
++'#ib-full1-ov.on{display:flex}'
++'#ib-full1-ov .f1-bar{display:flex;align-items:center;flex:none;height:52px;padding-top:var(--sat,0px);border-bottom:1px solid var(--line,rgba(120,150,195,.35))}'
++'#ib-full1-ov .f1-title{flex:1;min-width:0;padding:0 6px 0 16px;text-align:left;font-size:.86rem;color:var(--tx,#234);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
++'#ib-full1-ov .f1-x{flex:none;width:52px;height:52px;border:0;background:none;color:var(--tx,#234);font-size:26px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}'
++'#ib-full1-ov iframe{flex:1;min-height:0;width:100%;border:0;background:#fff}'
++'.ib-full1-btn{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 12px;margin-left:6px;border:1px solid var(--line,rgba(120,150,195,.4));border-radius:999px;background:var(--glass,rgba(248,252,255,.6));color:var(--tx2,#456);font:inherit;font-size:.72rem;letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent}'
++'.ib-full1-btn:active{background:rgba(120,150,195,.16)}'
++'.ib-full1-btn[disabled]{opacity:.45;cursor:default}'
++'.ib-full1-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';
+var ICON='<svg viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.6 10.4M4.5 19.5l5.9-5.9"/></svg>';
+var ov=null;
+function ensureOv(){
+ if(ov)return ov;
+ ov=document.createElement('div');ov.id='ib-full1-ov';
+ ov.innerHTML='<div class="f1-bar"><span class="f1-title"></span><button type="button" class="f1-x" aria-label="关闭全屏">×</button></div>';
+ ov.querySelector('.f1-x').addEventListener('click',closeFull);
+ document.body.appendChild(ov);return ov}
+function openFull(doc,sandbox,title){
+ if(!doc){if(typeof toast==='function')toast('还没有可全屏查看的内容');return}
+ var o=ensureOv(),old=o.querySelector('iframe');if(old)old.remove();
+ o.querySelector('.f1-title').textContent=title||'';
+ var fr=document.createElement('iframe');
+ fr.setAttribute('sandbox',sandbox||'allow-scripts allow-forms');
+ fr.setAttribute('referrerpolicy','no-referrer');
+ fr.srcdoc=doc;o.appendChild(fr);o.classList.add('on')}
+function closeFull(){if(!ov)return;ov.classList.remove('on');
+ var fr=ov.querySelector('iframe');if(fr)fr.remove()}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFull()});
+function cardBusy(card,I){return card.classList.contains('busy')||(I&&I.st==='grow'&&!I.fin)}
+function scanSheet(){
+ var again=document.getElementById('icr-again');if(!again)return;
+ var row=again.parentNode;if(!row||row.querySelector('.ib-full1-sheet'))return;
+ var b=document.createElement('button');b.type='button';
+ b.className='btn ib-full1-sheet';b.textContent='全屏查看';b.style.flex='1';
+ b.addEventListener('click',function(){
+  var fr=document.querySelector('#icr-box iframe');
+  var nm=document.getElementById('icr-name');
+  openFull(fr?fr.srcdoc:'',fr?fr.getAttribute('sandbox'):'',
+   nm?nm.textContent.replace(/^运行\s*·\s*/,''):'')});
+ row.insertBefore(b,again)}
+function scanCard(card){
+ var I=card._ibLv;if(!I||I.kind!=='html')return;
+ var b=card.querySelector(':scope>.ib-full1-btn');
+ if(!b){b=document.createElement('button');b.type='button';
+  b.className='ib-full1-btn';b.innerHTML=ICON+'<span>全屏查看</span>';
+  b.setAttribute('aria-label','全屏查看 HTML');
+  b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();
+   var cur=card._ibLv;if(!cur||cardBusy(card,cur))return;
+   var fr=card.querySelector('.lv-st iframe');
+   var title=String(cur.name||'').split(/[\\/]/).pop();
+   if(fr&&fr.srcdoc){openFull(fr.srcdoc,fr.getAttribute('sandbox'),title);return}
+   var text=cur.body||cur.txt||'';
+   if(text){openFull(text,'allow-scripts allow-forms',title);return}
+   if(cur.src&&cur.src.get){b.disabled=true;
+    Promise.resolve(cur.src.get()).then(function(g){b.disabled=false;
+     if(g&&g.txt)openFull(g.txt,'allow-scripts allow-forms',title);
+     else if(typeof toast==='function')toast('文件不在 ICode 里，打不开');
+    }).catch(function(){b.disabled=false;
+     if(typeof toast==='function')toast('打开失败')})}
+   else if(typeof toast==='function')toast('还没有可全屏查看的内容')});
+  var dl=card.querySelector(':scope>.ib-dl1-btn'),win=card.querySelector(':scope>.lv-win');
+  if(dl&&dl.nextSibling)card.insertBefore(b,dl.nextSibling);
+  else if(win)card.insertBefore(b,win);else card.appendChild(b)}
+ b.disabled=cardBusy(card,I);
+ b.querySelector('span').textContent=b.disabled?'写完可全屏':'全屏查看'}
+function scan(){try{scanSheet();
+ var root=document.getElementById('cv-msgs');if(root)root.querySelectorAll('.lv-card').forEach(scanCard);
+}catch(e){}}
+function boot(){
+ var st=document.createElement('style');st.id='ib-full1-css';st.textContent=CSS;
+ document.head.appendChild(st);
+ scan();setInterval(scan,1000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)scan()})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window._ibFull1={scan:scan,open:openFull,close:closeFull};
+})();
 </script>"""
 
 # ib-bl-global v2: patch Bubble Lab source for a 全局 adjust mode
@@ -2107,7 +2197,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
