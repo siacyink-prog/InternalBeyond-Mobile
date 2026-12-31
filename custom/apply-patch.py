@@ -378,7 +378,7 @@ def _fsrep(old, new, tag):
 # A menu item
 _fsrep(
     "_it.push({label:'发送文件（文本类）',fn:()=>{if(_pendFiles.length>=8){toast('一次最多 8 个文件');return}document.getElementById('chat-doc-file').click()}});",
-    "_it.push({label:'发送文件（文本类）',fn:()=>{if(_pendFiles.length>=8){toast('一次最多 8 个文件');return}document.getElementById('chat-doc-file').click()}});\n  _it.push({label:'发送音频 / 文件',fn:()=>{if(window._ibFileSendPick)_ibFileSendPick()}});",
+    "_it.push({label:'发送文件（文本类）',fn:()=>{if(_pendFiles.length>=8){toast('一次最多 8 个文件');return}document.getElementById('chat-doc-file').click()}});\n  _it.push({label:'发送音频 / 文件 / 原图素材',fn:()=>{if(window._ibFileSendPick)_ibFileSendPick()}});",
     'menu')
 # B send guard
 _fsrep(
@@ -452,7 +452,10 @@ if 'id="ib-filesend-css"' not in html:
     html = html.replace("</head>", FS_CSS + "\n</head>", 1)
 
 FS_JS = r"""<script id="ib-filesend-js">
-/* ib-filesend v1: pick audio/binary files, stage them, hand to sendMsg via um.audios/um.binFiles */
+/* ib-filesend v1 + png1: pick audio/binary files (incl. original PNG/WebP/GIF/SVG
+   assets, bypassing the image entry's compressImg->JPEG which drops alpha),
+   stage them, hand to sendMsg via um.audios/um.binFiles; adapter saves binFiles
+   verbatim to workspace inbox/ and tells Veyan the path. */
 (function(){
   window._pendAudios=window._pendAudios||[];
   window._pendBinFiles=window._pendBinFiles||[];
@@ -460,14 +463,16 @@ FS_JS = r"""<script id="ib-filesend-js">
   var AUDIO_EXT={mp3:1,m4a:1,wav:1,ogg:1,oga:1,opus:1,flac:1,aac:1,amr:1,webm:1,mp4:1,aif:1,aiff:1,caf:1,'3gp':1,'3gpp':1,mpga:1,mpeg:1};
   function extOf(n){var m=String(n||'').toLowerCase().match(/\.([a-z0-9]+)$/);return m?m[1]:''}
   function fmtOf(f){var e=extOf(f.name);if(e==='mp4')return 'm4a';if(e==='oga')return 'ogg';if(e==='mpga'||e==='mpeg')return 'mp3';return e||'mp3'}
-  function isAudio(f){return (f.type&&f.type.indexOf('audio/')===0)||!!AUDIO_EXT[extOf(f.name)]}
+  var IMG_EXT={png:1,jpg:1,jpeg:1,webp:1,gif:1,svg:1};
+  function isImg(f){return (f.type&&f.type.indexOf('image/')===0)||!!IMG_EXT[extOf(f.name)]}
+  function isAudio(f){return !isImg(f)&&((f.type&&f.type.indexOf('audio/')===0)||!!AUDIO_EXT[extOf(f.name)])}
   window._fsAudios=function(m,cfg){try{if(!cfg||String(cfg.endpoint||'').indexOf('ib.sylviacc.xyz')<0)return[];return Array.isArray(m.audios)?m.audios:[]}catch(e){return[]}};
   window._fsBin=function(m,cfg){try{if(!cfg||String(cfg.endpoint||'').indexOf('ib.sylviacc.xyz')<0)return[];return Array.isArray(m.binFiles)?m.binFiles:[]}catch(e){return[]}};
   var input=null;
   function ensureInput(){
     if(input)return input;
     input=document.createElement('input');input.type='file';input.multiple=true;input.hidden=true;
-    input.accept='audio/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.amr,.webm,.aif,.aiff,.caf,.pdf,.zip,.rar,.7z,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.epub,.mobi,.mp4,.mov,.md,.markdown,.mdx,.txt,.text,.json,.jsonc,.csv,.tsv,.log,.rst,.org,.tex,.xml,.html,.htm,.css,.js,.ts,.py,.yaml,.yml,.toml,.ini,.sh,.srt,.lrc';
+    input.accept='audio/*,image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac,.amr,.webm,.aif,.aiff,.caf,.pdf,.zip,.rar,.7z,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.epub,.mobi,.mp4,.mov,.md,.markdown,.mdx,.txt,.text,.json,.jsonc,.csv,.tsv,.log,.rst,.org,.tex,.xml,.html,.htm,.css,.js,.ts,.py,.yaml,.yml,.toml,.ini,.sh,.srt,.lrc';
     input.addEventListener('change',async function(){
       var files=Array.from(input.files||[]);input.value='';
       for(var i=0;i<files.length;i++){
@@ -496,7 +501,7 @@ FS_JS = r"""<script id="ib-filesend-js">
     var strip=document.getElementById('cv-attach-strip');if(!strip)return;
     strip.querySelectorAll('.fs-chip').forEach(function(el){el.remove()});
     window._pendAudios.forEach(function(a,i){strip.appendChild(chip('🎵 '+a.name,function(){window._pendAudios.splice(i,1)}))});
-    window._pendBinFiles.forEach(function(f,i){strip.appendChild(chip('📄 '+f.name,function(){window._pendBinFiles.splice(i,1)}))});
+    window._pendBinFiles.forEach(function(f,i){strip.appendChild(chip((IMG_EXT[extOf(f.name)]?'🖼 原图 ':'📄 ')+f.name,function(){window._pendBinFiles.splice(i,1)}))});
     if(window._pendAudios.length||window._pendBinFiles.length)strip.classList.add('show');
   }
   function _install(){
@@ -2197,7 +2202,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1-png1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
