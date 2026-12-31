@@ -1881,6 +1881,94 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
+/* ---- ib-dl1: download button for HTML he writes ----
+   Upstream only hides a download action inside the expanded op-card
+   (.ws-op-acts, create ops only) and the live-preview card bind()
+   removes the chevron, so in practice she cannot save the HTML.
+   This adds a always-visible button on the live-preview card header
+   (source text from card._ibLv: body/txt, or src.get() for edit
+   cards) and on html code blocks in message text (pre.md-cb).
+   While streaming (card .busy / grow state, or an unclosed html
+   code block) the button is disabled. The button lives inside the
+   card node; it never moves the card or its iframe (flk1-safe). */
+(function(){
+var CSS='.ib-dl1-btn{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:5px 12px;border:1px solid var(--line,rgba(120,150,195,.4));border-radius:999px;background:var(--glass,rgba(248,252,255,.6));color:var(--tx2,#456);font:inherit;font-size:.72rem;letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent}'
++'.ib-dl1-btn:active{background:rgba(120,150,195,.16)}'
++'.ib-dl1-btn[disabled]{opacity:.45;cursor:default}'
++'.ib-dl1-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
++'pre.md-cb.ib-dl1-host{position:relative}'
++'pre.md-cb>.ib-dl1-btn{position:absolute;top:6px;right:6px;z-index:2}';
+var ICON='<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+function stamp(){var d=new Date(),p=function(n){return (n<10?'0':'')+n};
+ return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())}
+function fname(name,text){
+ var base=String(name||'').split(/[\\/]/).pop().trim();
+ if(base&&/\.html?$/i.test(base))return base;
+ var m=String(text||'').match(/<title[^>]*>([^<]{1,80})<\/title>/i);
+ if(m){var t=m[1].replace(/[\\/:*?"<>|\s]+/g,'-').replace(/^-+|-+$/g,'');if(t)return t+'.html'}
+ return 'veyan-'+stamp()+'.html'}
+function save(text,name){
+ var blob=new Blob([String(text)],{type:'text/html;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download=fname(name,text);document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){try{URL.revokeObjectURL(a.href)}catch(e){}},4000)}
+function mkBtn(){var b=document.createElement('button');b.type='button';
+ b.className='ib-dl1-btn';b.innerHTML=ICON+'<span>下载 HTML</span>';
+ b.setAttribute('aria-label','下载 HTML 文件');return b}
+function setState(b,busy){b.disabled=!!busy;
+ b.querySelector('span').textContent=busy?'写完可下载':'下载 HTML'}
+function cardBusy(card,I){return card.classList.contains('busy')||(I&&I.st==='grow'&&!I.fin)}
+function scanCard(card){
+ var I=card._ibLv;if(!I||I.kind!=='html')return;
+ var b=card.querySelector(':scope>.ib-dl1-btn');
+ if(!b){b=mkBtn();b.dataset.dl1='card';
+  b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();
+   var cur=card._ibLv;if(!cur||cardBusy(card,cur))return;
+   var text=cur.body||cur.txt||'';
+   if(text){save(text,cur.name);return}
+   if(cur.src&&cur.src.get){b.disabled=true;
+    Promise.resolve(cur.src.get()).then(function(g){
+     b.disabled=false;
+     if(g&&g.txt)save(g.txt,cur.name);
+     else if(typeof toast==='function')toast('文件不在 ICode 里，下不了');
+    }).catch(function(){b.disabled=false;
+     if(typeof toast==='function')toast('下载失败')})}
+   else if(typeof toast==='function')toast('还没有可下载的内容')});
+  var win=card.querySelector(':scope>.lv-win');
+  if(win)card.insertBefore(b,win);else card.appendChild(b)}
+ setState(b,cardBusy(card,I))}
+function scanPre(pre){
+ if(pre.dataset.dl1)return;
+ var lang=pre.querySelector('.md-cb-lang');
+ var code=pre.querySelector('code');if(!code)return;
+ var langTx=lang?lang.textContent.trim().toLowerCase():'';
+ var text=code.textContent||'';
+ var looksHtml=/^\s*(<!doctype\s+html|<html[\s>])/i.test(text);
+ if(langTx!=='html'&&langTx!=='htm'&&!looksHtml){pre.dataset.dl1='skip';return}
+ pre.dataset.dl1='pre';pre.classList.add('ib-dl1-host');
+ var b=mkBtn();b.dataset.dl1='pre';
+ b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();
+  save(code.textContent||'','')});
+ pre.appendChild(b);
+ setState(b,/<html[\s>]/i.test(text)&&!/<\/html\s*>/i.test(text))}
+function scan(){
+ try{
+  var root=document.getElementById('cv-msgs');if(!root)return;
+  root.querySelectorAll('.lv-card').forEach(scanCard);
+  root.querySelectorAll('pre.md-cb:not([data-dl1])').forEach(scanPre);
+  root.querySelectorAll('pre.md-cb[data-dl1="pre"]>.ib-dl1-btn').forEach(function(b){
+   var code=b.parentNode.querySelector('code');if(!code)return;
+   var text=code.textContent||'';
+   setState(b,/<html[\s>]/i.test(text)&&!/<\/html\s*>/i.test(text))});
+ }catch(e){}}
+function boot(){
+ var st=document.createElement('style');st.id='ib-dl1-css';st.textContent=CSS;
+ document.head.appendChild(st);
+ scan();setInterval(scan,1000);
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)scan()})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window._ibDl1={scan:scan,fname:fname};
+})();
 </script>"""
 
 # ib-bl-global v2: patch Bubble Lab source for a 全局 adjust mode
@@ -2019,7 +2107,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
