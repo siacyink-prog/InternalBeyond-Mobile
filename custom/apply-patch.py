@@ -1603,7 +1603,7 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-/* ---- ib-theme v35 + thbg1: built-in theme switcher (Settings > Visual) ----
+/* ---- ib-theme v35 + thbg1 + ribbon2 (珍珠缎带 by 灯灯, cleaned: thbg1 gate restored, no wall/scrim overrides, no content-visibility off, no transition kill): built-in theme switcher (Settings > Visual) ----
    Theme = base layer only. Priority, highest first:
      her own background (per-TA / chatBg / siteBg / skin bgimg) >
      custom bubble scheme / Bubble Lab (all !important) >
@@ -1650,6 +1650,26 @@ function tagSvg(){
  +'<circle cx="15" cy="13" r="3" fill="none" stroke="#8A6D3B" stroke-width="1.8"/>'
  +'<path d="M15 24c4-5 9-5 13 0M15 30c4-4 8-4 12 0" fill="none" stroke="#5E7AA0" stroke-width="1.6" stroke-linecap="round"/></svg>';
 }
+/* Pearl Ribbon: self-contained fabric, lace and jewellery SVGs. */
+function pearlBow(dark){
+ var p=dark?'#D2A2B3':'#C78EAA',edge=dark?'#A7788D':'#A46B86',shine=dark?'#F1D7DE':'#FFF4F6';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 48"><defs><linearGradient id="rb" x2=".25" y2="1"><stop stop-color="'+shine+'"/><stop offset=".43" stop-color="'+p+'"/><stop offset="1" stop-color="'+edge+'"/></linearGradient><radialGradient id="rp" cx=".3" cy=".25" r=".8"><stop stop-color="#fff"/><stop offset=".55" stop-color="#F8EFE8"/><stop offset="1" stop-color="#B9A09B"/></radialGradient></defs><g stroke="'+edge+'" stroke-width="1.25" stroke-linejoin="round"><path fill="url(#rb)" d="M35 20 Q15 0 5 6 Q0 20 7 30 Q20 35 35 24 Q51 36 65 31 Q74 19 66 5 Q53 0 37 20Z"/><path fill="url(#rb)" d="M35 23 Q22 30 18 45 L28 40 L34 45 L40 25 Q44 36 56 43 L52 32 L60 33 Q49 29 40 22Z"/><path fill="none" stroke="'+shine+'" opacity=".8" d="M7 12 Q20 9 32 21 M65 12 Q53 9 41 21 M22 30 L20 39 M43 28 L52 37"/></g><circle cx="36" cy="22" r="6.1" fill="url(#rp)" stroke="#C7AAA5" stroke-width="1"/><g fill="url(#rp)" stroke="#C7AAA5" stroke-width=".6"><circle cx="13" cy="35" r="2.6"/><circle cx="20" cy="37" r="2"/><circle cx="60" cy="35" r="2.6"/></g></svg>';
+}
+function pearlHeart(){
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><radialGradient id="h"><stop stop-color="#FFF8FA"/><stop offset=".55" stop-color="#E8B9CB"/><stop offset="1" stop-color="#A66F86"/></radialGradient></defs><path d="M24 41C19 36 4 26 4 15C4 4 18 1 24 12C30 1 44 4 44 15C44 26 29 36 24 41Z" fill="url(#h)" stroke="#9F7780" stroke-width="1.5"/><g fill="#FFF8EE" stroke="#BCA3A1" stroke-width=".6"><circle cx="8" cy="12" r="2.5"/><circle cx="13" cy="7" r="2.5"/><circle cx="20" cy="8" r="2.5"/><circle cx="28" cy="8" r="2.5"/><circle cx="35" cy="7" r="2.5"/><circle cx="40" cy="12" r="2.5"/><circle cx="41" cy="19" r="2.5"/><circle cx="37" cy="25" r="2.5"/><circle cx="31" cy="31" r="2.5"/><circle cx="24" cy="37" r="2.5"/><circle cx="17" cy="31" r="2.5"/><circle cx="11" cy="25" r="2.5"/><circle cx="7" cy="19" r="2.5"/></g></svg>';
+}
+function satinBackdrop(dark){
+ var c=dark?['#41313B','#30252E','#563B4B','#C49AAE','#B9A2AC','#F9EEE9']:['#FCF5F5','#EBDCE2','#F4E7EB','#B78FA0','#C7A9B4','#FFFAF4'];
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="960" viewBox="0 0 480 960"><defs><linearGradient id="s" x2="1" y2="1"><stop stop-color="'+c[0]+'"/><stop offset=".48" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient><radialGradient id="q"><stop stop-color="'+c[5]+'" stop-opacity=".35"/><stop offset="1" stop-color="'+c[3]+'" stop-opacity=".11"/></radialGradient><radialGradient id="p" cx=".3" cy=".25" r=".8"><stop stop-color="#FFFDF6"/><stop offset=".55" stop-color="#EDE3DC"/><stop offset="1" stop-color="#A78F99"/></radialGradient><pattern id="quilt" width="104" height="104" patternUnits="userSpaceOnUse"><path d="M52 0 104 52 52 104 0 52Z" fill="url(#q)" stroke="'+c[5]+'" stroke-opacity="'+(dark?'.24':'.53')+'" stroke-width="1.2"/><path d="M52 3 101 52 52 101 3 52Z" fill="none" stroke="'+c[3]+'" stroke-opacity="'+(dark?'.10':'.19')+'" stroke-dasharray="1 3"/><circle cx="52" cy="0" r="3.1" fill="url(#p)" opacity="'+(dark?'.4':'.62')+'"/><circle cx="0" cy="52" r="3.1" fill="url(#p)" opacity=".62"/><circle cx="104" cy="52" r="3.1" fill="url(#p)" opacity=".62"/><circle cx="52" cy="104" r="3.1" fill="url(#p)" opacity=".62"/></pattern><pattern id="lace" width="28" height="34" patternUnits="userSpaceOnUse"><path d="M2 0v34M2 0Q30 17 2 34M8 4Q25 17 8 30M4 10q22 7 0 14" fill="none" stroke="'+c[5]+'" stroke-width="1.6" opacity=".64"/><circle cx="12" cy="17" r="2.2" fill="none" stroke="'+c[5]+'" stroke-width="1"/></pattern><pattern id="thread" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h4M1 0v4" stroke="'+c[5]+'" stroke-width=".35" opacity="'+(dark?'.055':'.16')+'"/></pattern></defs><rect width="480" height="960" fill="url(#s)"/><rect width="480" height="960" fill="url(#quilt)"/><rect width="480" height="960" fill="url(#thread)"/><path d="M0 0H24V960H0ZM456 0H480V960H456Z" fill="url(#lace)" opacity=".6"/><path d="M0 50Q90 8 190 0M480 910Q390 952 290 960" fill="none" stroke="'+c[5]+'" opacity=".38" stroke-width="18"/><path d="M0 49Q90 8 190 0M480 910Q390 952 290 960" fill="none" stroke="'+c[3]+'" opacity=".36" stroke-width="2" stroke-dasharray="3 5"/></svg>';
+}
+function satinTile(dark){
+ var color=dark?'#F3D9E2':'#B98B9E';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M0 2h12M0 8h12M2 0v12M8 0v12" stroke="'+color+'" stroke-width=".6" opacity=".12"/><path d="M0 0l12 12M-6 6l12 12M6 -6l12 12" stroke="#fff" stroke-width=".45" opacity=".12"/></svg>';
+}
+function ribbonTail(fill,stroke,right){
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 20"><g '+(right?'transform="translate(16 0) scale(-1 1)"':'')+'><path d="M15 1 Q10 10 1 17 Q8 19 15 15Z" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.1" stroke-linejoin="round"/><path d="M15 2V14" stroke="'+fill+'" stroke-width="2"/></g></svg>';
+}
+
 var THEMES={
  'default':{name:'默认',sub:'现在的样子 · 美化包与装扮照旧',sw:['#F2F7FD','#A94D71','#5E84AC']},
  candy:{name:'拐棍糖圣诞',sub:'毛毡底 · 撕边纸气泡 · 拐棍糖思考',sw:['#F6EFE3','#C0392B','#2E5E43'],
@@ -1674,6 +1694,17 @@ var THEMES={
    sheet:'#1B2E47',card:'rgba(27,46,71,.85)',tx:'#E4ECF6',tx2:'#A9C0DC',line:'rgba(169,192,220,.35)',
    bubAi:'#22385A',bubAiTx:'#E4ECF6',bubUser:'#E9DFC9',bubUserTx:'#2C3E55',bubBorder:'rgba(169,192,220,.45)',
    fog:'rgba(18,33,54,.72)',input:'rgba(27,46,71,.94)',tex:'rgba(228,236,246,.05)',tex2:'rgba(201,168,106,.07)'}}
+ ,ribbon:{name:'珍珠缎带',sub:'灰玫瑰 · 缎面菱格 · 蕾丝与珍珠',sw:['#F6ECEE','#976478','#D5B5A6'],
+  think:pearlHeart,tail:true,deco:function(){return pearlBow(false)+pearlHeart()},
+  radius:'17px 21px 20px 9px',radiusU:'21px 17px 9px 20px',
+  light:{bg:svgUri(satinBackdrop(false)),acc:'#936276',accRgb:'147,98,118',
+   sheet:'#FCF5F4',card:'rgba(253,246,246,.88)',tx:'#44323C',tx2:'#76545F',line:'rgba(151,100,120,.42)',
+   bubAi:'#FCF7F5',bubAiTx:'#44323C',bubUser:'#89596D',bubUserTx:'#FFF9F6',bubBorder:'rgba(148,107,120,.53)',
+   fog:'rgba(248,236,240,.67)',input:'rgba(253,246,246,.96)',tex:'rgba(151,100,120,.10)',tex2:'rgba(213,181,166,.12)'},
+  dark:{bg:svgUri(satinBackdrop(true)),acc:'#D9A9BE',accRgb:'217,169,190',
+   sheet:'#392B35',card:'rgba(57,43,53,.88)',tx:'#F6EAF0',tx2:'#D4B8C6',line:'rgba(214,164,188,.43)',
+   bubAi:'#493541',bubAiTx:'#F9EEF4',bubUser:'#80566B',bubUserTx:'#FFF3F6',bubBorder:'rgba(214,164,188,.53)',
+   fog:'rgba(48,37,46,.74)',input:'rgba(57,43,53,.95)',tex:'rgba(214,164,188,.07)',tex2:'rgba(213,181,166,.09)'}}
 };
 var prefs={theme:'default'};
 try{var p0=JSON.parse(localStorage.getItem(KEY)||'{}');if(p0&&THEMES[p0.theme])prefs.theme=p0.theme}catch(e){}
@@ -1742,13 +1773,145 @@ function variantCss(id,t,mode){
  s+=B+' ::selection{background:rgba('+v.accRgb+',.3)}';
  return s;
 }
+function ribbonCss(){
+ var out='';
+ ['light','dark'].forEach(function(mode){
+  var d=mode==='dark',v=THEMES.ribbon[mode],B='body[data-ib-theme="ribbon"]'+(d?'.theme-infernal':':not(.theme-infernal)');
+  var NB=B+':not(.ib-theme-hasbg)',CB='html '+B+':not(.ib-theme-hascustombubble)';
+  var tile=svgUri(satinTile(d)),stroke=d?'#AF8296':'#C7A3B1';
+  out+=B+'{--ib-satin:'+tile+';--glass:'+v.card+';--panel:'+v.card+';--glass-line:'+v.line+';--panel-line:'+v.line+';--line:'+v.line+';--soft:'+ (d?'rgba(102,72,89,.24)':'rgba(224,190,204,.25)')+';--tx3:'+ (d?'#BFA0B2':'#987583')+';--gold:'+(d?'#D6B8AA':'#AA837E')+'}';
+  out+=NB+' #conv::after,'+NB+' #cv-fogbg::after{background-image:linear-gradient(180deg,transparent,'+v.fog+');background-size:cover}';
+  out+=B+' .set-card,'+B+' .card{background-image:var(--ib-satin);background-size:12px 12px;border:1px solid '+v.line+';box-shadow:inset 0 0 0 3px '+(d?'rgba(255,235,242,.035)':'rgba(255,255,255,.66)')+',0 4px 18px '+(d?'rgba(12,4,14,.19)':'rgba(126,83,105,.10)')+'}';
+  out+=B+' .cv-input{background-image:var(--ib-satin);background-size:12px 12px;border:1px solid '+v.line+';border-radius:22px;box-shadow:inset 0 0 0 3px '+(d?'rgba(245,221,233,.05)':'rgba(255,255,255,.6)')+'}';
+  ['ai','user'].forEach(function(side){
+   var u=side==='user',fill=u?v.bubUser:v.bubAi,edge=u?(d?'#B48699':'#794A60'):stroke;
+   var base=CB+' #cv-msgs .m'+(u?'.user':':not(.user)');
+   var q=base+':not(.bs-msg)',r=base+'.bs-msg .bs-seg';
+   // Preserve normal message/segment sizing, but let tiny ornaments sit outside.
+   out+=q+','+r+'{position:relative;overflow:visible;padding:5px 10px 6px!important;line-height:1.42!important;min-width:0!important;width:auto;background-image:linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%,rgba(255,255,255,.06))!important;border:1px solid '+edge+'!important;box-shadow:0 3px 10px rgba(99,55,75,.13),inset 0 0 0 2px '+fill+',inset 0 0 0 3px '+(u?'rgba(255,245,249,.36)':v.line)+'}';
+   // Single outside tail per message; segmented messages use their last segment.
+   if(u){
+    var U=CB+' #cv-msgs .m.user',tone=d?'#FFF3F6':v.bubUserTx;
+    out+=U+','+U+' .m-text,'+U+' .bs-seg{color:'+tone+'!important;--tx:'+tone+'!important;--tx2:'+tone+'!important;--tx3:'+tone+'!important;text-shadow:none!important}';
+    out+=U+'.bs-msg .m-text{align-items:flex-end;gap:7px}';
+   }
+   var tail=q+'::after,'+r+':last-child::after';
+   out+=tail+'{content:"";position:absolute;bottom:0px;'+(u?'right:-8px':'left:-8px')+';width:11px;height:13px;background:'+svgUri(ribbonTail(fill,edge,u))+' center/contain no-repeat!important;content:""!important;pointer-events:none;z-index:1;transform:none;border:0}';
+   // One satin bow with pearl center and loose pearls; first segment only.
+   out+=q+'::before,'+r+':first-child::before{content:"";position:absolute;top:-10px;'+(u?'left:7px':'right:7px')+';width:31px;height:21px;background:'+svgUri(pearlBow(d))+' center/contain no-repeat!important;content:""!important;pointer-events:none;z-index:2;transform:none;border:0}';
+  });
+  out+=B+' .cv-input textarea::placeholder{color:'+v.tx2+';opacity:.82}';
+  out+=B+' .think-b{border-left:2px dotted '+v.line+'}';
+ });
+ out+='#ib-theme-set .th-row .th-opt{flex:1 1 calc(50% - 4px);min-width:0}';
+ out+='body.on-conv[data-ib-theme="ribbon"] #ib-theme-deco{display:flex}body[data-ib-theme="ribbon"] #ib-theme-deco svg{width:28px;height:28px}body[data-ib-theme="ribbon"] #ib-theme-deco{right:16px;bottom:calc(158px + var(--sab,0px));opacity:.78}';
+ out+='@media(prefers-reduced-motion:reduce){body[data-ib-theme="ribbon"] .think.tk-live .think-t::before{animation:none}}';
+ return out;
+}
+function ribbonPearls(d){
+ var stroke=d?'#BA96A8':'#C2A3AD';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 14"><defs><radialGradient id="j" cx=".25" cy=".2" r=".8"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F8EFEB"/><stop offset="1" stop-color="#C1A2AD"/></radialGradient></defs><g stroke="'+stroke+'" stroke-width=".75" fill="url(#j)"><circle cx="7" cy="7" r="3"/><circle cx="16" cy="6" r="4.6"/><circle cx="26" cy="7" r="3"/></g></svg>';
+}
+function ribbonLace(d){
+ var l=d?'#D9B4C5':'#C898AC';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="8" viewBox="0 0 21 8"><path d="M0 1H21M0 2Q10.5 13 21 2M3 2Q10.5 9 18 2" fill="none" stroke="'+l+'" stroke-width=".8" opacity=".82"/><circle cx="10.5" cy="3.4" r="1" fill="#FFF7F1" stroke="'+l+'" stroke-width=".45"/></svg>';
+}
+function ribbonGlobalCss(){
+ var s='';
+ ['light','dark'].forEach(function(mode){
+  var d=mode==='dark',v=THEMES.ribbon[mode],G='html body[data-ib-theme="ribbon"]'+(d?'.theme-infernal':':not(.theme-infernal)');
+  var p=d?'#E1BDCE':'#986477',ink=d?'#F5E8F0':'#694455',soft=d?'#523B49':'#F1DCE6',white=d?'rgba(61,45,56,.93)':'rgba(255,249,247,.91)',edge=d?'rgba(218,179,200,.47)':'rgba(169,111,138,.54)',sh=d?'rgba(12,5,11,.34)':'rgba(116,71,94,.18)',shine=d?'rgba(255,223,239,.13)':'rgba(255,255,255,.82)';
+  var texture=svgUri(satinTile(d)),lace=svgUri(ribbonLace(d)),pearls=svgUri(ribbonPearls(d));
+  var token={acc:v.acc,'acc-rgb':v.accRgb,tx:v.tx,tx2:v.tx2,tx3:d?'#C5A3B5':'#886879',b1:d?'203,156,181':'188,132,158',b2:d?'150,103,130':'140,84,112',b3:d?'225,188,207':'222,169,194',b4:d?'164,115,142':'166,104,137',b5:d?'184,139,165':'198,147,174',b6:d?'122,85,106':'197,141,169',b7:d?'209,167,191':'165,105,134',b8:d?'223,190,206':'230,195,211',gold:d?'#D8BCAF':'#B28B7B',lab:ink,lglow:shine,veil:d?'#3B2C37':'#F6E6EB',chip:white,glass:white,panel:white,soft:d?'rgba(108,77,96,.4)':'rgba(242,220,229,.65)','glass-line':edge,'panel-line':edge,'glass-shadow':'0 6px 16px '+sh,card:white,line:edge,sheet:white,sheetSolid:v.sheet,think:v.tx2,'think-line':edge,topFog:white,topFogS:v.sheet,cvFog:white,o2tx:v.tx,o2tx2:v.tx2,o2acc:v.acc,o2line:edge};
+  s+=G+'{'+Object.keys(token).map(function(k){return '--'+k+':'+token[k]+'!important'}).join(';')+'}';
+  function sel(q){return q.split(',').map(function(x){return G+' '+x.trim()}).join(',')}
+  function rule(q,decl){s+=sel(q)+'{'+decl+'}'}
+  // Global wallpaper was hidden behind the old user background blur / blue scrim.
+  s+=G+'::before,'+G+'.ib-sub::before,'+G+' #conv::before,'+G+' #cv-fogbg::before{filter:none!important;transform:translateZ(0)!important;background-size:cover!important;background-position:center!important}';
+  var satin='background-color:'+white+'!important;background-image:'+texture+',linear-gradient(150deg,'+shine+',transparent 65%)!important;background-size:12px 12px,100% 100%!important;background-repeat:repeat,no-repeat!important;border-color:'+edge+'!important;box-shadow:0 5px 18px '+sh+',inset 0 0 0 2px '+shine+'!important';
+  rule('#topbar.glass,#dock.glass,.cv-head.glass,.cv-input.glass,.sub-head.glass,.sub-foot.glass,#gl-selbar.glass,#cv-selbar.glass,#kao-panel.glass,.ma-head,.ca-head,.brv-top-m,#mini-pw.glass',satin+';color:'+ink+'!important');
+  rule('#drawer,.sheet:not(#ib-gz0),#dlg:not(#ib-gz0),.cvd-panel,.bsd-panel,.tp-panel',satin+';color:'+v.tx+'!important');
+  // Panels have an embroidered bottom edge. Keep their measured geometry and in-app hit targets intact.
+  rule('.card,.set-card,#sec-profile-cal .wgt,#page-profile .wgt',satin+';background-image:'+lace+','+texture+',linear-gradient(150deg,'+shine+',transparent 70%)!important;background-size:21px 8px,12px 12px,100% 100%!important;background-position:left bottom,left top,center!important;background-repeat:repeat-x,repeat,no-repeat!important;border-style:solid!important;');
+  rule('#sec-profile-cal .wgt::before','content:""!important;position:absolute!important;inset:auto 5px 1px 5px!important;width:auto!important;height:7px!important;background:'+lace+' left bottom/21px 8px repeat-x!important;opacity:.8!important;pointer-events:none!important;z-index:1!important');
+  rule('#sec-profile-cal .wgt::after','content:""!important;position:absolute!important;left:auto!important;top:auto!important;right:8px!important;bottom:5px!important;width:23px!important;height:9px!important;background:'+pearls+' center/contain no-repeat!important;border-radius:0!important;pointer-events:none!important;z-index:1!important;opacity:.86!important');
+  rule('.sb-app .sb-ic:not(.sk-img):not([style*="background-image"]):not([style*="background:"])','background-color:'+soft+'!important;background-image:'+texture+',linear-gradient(150deg,'+shine+','+soft+')!important;background-size:12px 12px,100% 100%!important;border:1px solid '+edge+'!important;box-shadow:0 4px 12px '+sh+',inset 0 0 0 2px '+shine+'!important');
+  rule('.sb-app .sb-ic:not(.sk-img):not([style*="background-image"]):not([style*="background:"])::after','content:""!important;position:absolute;right:3px;bottom:3px;width:16px;height:7px;background:'+pearls+' center/contain no-repeat!important;pointer-events:none;z-index:1;opacity:.92');
+  rule('.sb-app .sb-ic:not(.sk-img) svg','stroke:'+p+'!important;color:'+p+'!important;');
+  rule('.sb-t,.sbh-date,.dock-i,.dock-i span,.dw-en,.dw-cn,.tab,.chip,.icon-btn,#tb-title,.cv-name,.sc-t','color:'+ink+'!important;text-shadow:none!important');
+  rule('#dock .dock-i,#dock .dock-i span','color:'+ink+'!important;text-shadow:none!important');
+  rule('#dock .dock-i.on,#dock .dock-i.on span,.tab.on,.chip.on,.dw-item.active .dw-en,.sc-t','color:'+p+'!important');
+  rule('#dock .dock-i svg,.tab svg,.icon-btn svg','stroke:currentColor!important;');
+  rule('#drawer .dw-med','background:'+soft+'!important;border-color:'+edge+'!important;color:'+p+'!important;box-shadow:inset 0 0 0 1px '+shine+'!important');
+  rule('#drawer .dw-item.active','background:'+soft+'!important;box-shadow:0 3px 10px '+sh+'!important');
+  rule('#drawer .dw-item::before','background:'+p+'!important');
+  // Keep photographs themselves untouched. Only the avatar frame and heartbeat accents are themed.
+  rule('.duo-beat,.duo-sweep','stroke:'+p+'!important');
+  rule('.duo-ava,.sbh-duo .duo-ava','border-color:'+edge+'!important;box-shadow:0 0 0 2px '+shine+',0 3px 10px '+sh+'!important');
+  rule('.sb-hero .tp-time>span:not(.tp-sh),.sb-hero .tp-time>i','background:linear-gradient(180deg,'+(d?'#F4DCE7,#CA9DB8':'#A96E89,#C999AE')+')!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;color:'+p+'!important');
+  rule('.sb-hero .tp-time .tp-sh span,.sb-hero .tp-time .tp-sh i','text-shadow:1px 2px 4px '+sh+'!important;color:'+p+'!important');
+  rule('#dk-dots2','background:'+white+'!important;border-color:'+edge+'!important');
+  rule('#dk-dots2 i,#dk-dots2 span','background-color:'+p+'!important');
+  rule('input[type=range]::-webkit-slider-runnable-track','background:'+soft+'!important');
+  rule('input[type=range]::-webkit-slider-thumb','border-color:'+edge+'!important;box-shadow:0 2px 6px '+sh+'!important');
+  rule('input[type=checkbox],input[type=radio],progress','accent-color:'+p+'!important');
+  rule('.sw2.on,.seg3 button.on,.btn.on','background-color:'+p+'!important;border-color:'+edge+'!important');
+  rule('.pw-bar,.dsh-tag,.notes-wgt .nw-note,.cal-line','border-color:'+edge+'!important');
+  rule('#theme-drop,#chat-side-btn,#blog-side-btn,.theme-drop,.pw-btn,.pw-btn.pw-big','color:'+p+'!important;border-color:'+edge+'!important;background-color:'+soft+'!important');
+  rule('#theme-drop svg.ib-T3,#chat-side-btn svg,#blog-side-btn svg,.pw-btn svg','color:'+p+'!important;stroke:currentColor!important;filter:none!important');
+  rule('.pw-bar','background:'+soft+'!important');
+  rule('.pw-bar i','background:linear-gradient(180deg,'+shine+','+p+')!important;box-shadow:0 0 5px '+sh+'!important');
+  rule('.pw-bar i::after','background:radial-gradient(circle at 28% 24%,#fff,#f6e8eb 52%,#caacba)!important;border-color:'+edge+'!important;box-shadow:0 1px 3px '+sh+'!important');
+  rule('.pw-vinyl','background-color:'+(d?'#6A4058':'#80546B')+'!important');
+  rule('::-webkit-scrollbar-thumb','background:'+p+'!important');
+  // The quota indicators had hardcoded blue. Preserve warning red/orange status classes.
+  rule('#ib-dash-wgt,#ib-dash-float,#ib-dash-panel','background:'+white+'!important;background-image:'+texture+'!important;border-color:'+edge+'!important;color:'+ink+'!important;box-shadow:0 5px 20px '+sh+'!important');
+  rule('#ib-dash-wgt:not(.low):not(.h5full) .dsh-ring-fg,#ib-dash-float:not(.low):not(.h5full) .dsh-ring-fg','stroke:'+p+'!important');
+  rule('#ib-dash-wgt .dsh-ring-bg,#ib-dash-float .dsh-ring-bg','stroke:'+soft+'!important');
+  rule('#ib-dash-wgt:not(.h5full) .dsh-ring-num,#ib-dash-float:not(.h5full) .dsh-ring-num,#ib-dash-wgt .dsh-big,#ib-dash-wgt .dsh-tag,#ib-dash-wgt .dsh-min','color:'+ink+'!important;border-color:'+edge+'!important');
+  rule('#ib-bl-ov,#ib-sx-ov','background:linear-gradient(160deg,'+v.sheet+','+soft+')!important;color:'+v.tx+'!important');
+  rule('#ib-bl-ov .blx-hd,#ib-sx-ov .blx-hd,.blx-tabs',satin);
+ });
+ s+='html.ib-ribbon-chrome{background:#F6E9EE!important}html.ib-ribbon-chrome.ib-ribbon-dark{background:#352833!important}';
+ return s;
+}
+function ribbonChatSafeCss(){
+ var s='';
+ ['light','dark'].forEach(function(mode){
+  var d=mode==='dark',v=THEMES.ribbon[mode],G='html body[data-ib-theme="ribbon"]'+(d?'.theme-infernal':':not(.theme-infernal)');
+  var c=d?'#F5E7EF':'#49333F',muted=d?'#D3B1C4':'#8E667C',surface=d?'#392B35':'#FFF8F7';
+  function rule(q,x){s+=q.split(',').map(function(k){return G+' '+k.trim()}).join(',')+'{'+x+'}'}
+  // No duplicate fixed wall layers behind the onscreen keyboard.
+  rule('#conv::before,#cv-fogbg::before','transform:none!important;filter:none!important');
+  // The native input had a special no-backdrop rule for a reason. Use a solid surface,
+  // never a translucent compositor above the textarea or native send/mic buttons.
+  rule('#conv .cv-input.glass','background:'+surface+'!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:isolate;transform:none!important;transition:none!important;filter:none!important');
+  rule('#conv .cv-input.glass::before,#conv .cv-input.glass::after','content:none!important;display:none!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;pointer-events:none!important');
+  rule('#conv .cv-head.glass,#conv #cv-selbar.glass','background-color:'+surface+'!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important');
+  rule('#conv .cv-head.glass::before,#conv #cv-selbar.glass::before','content:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important');
+  rule('#conv .cv-input #cv-ta,#conv .cv-input textarea,#conv .cv-input textarea.sec-ta,#conv .cv-input [contenteditable="true"]','position:relative;z-index:1;color:'+c+'!important;-webkit-text-fill-color:'+c+'!important;caret-color:'+c+'!important;background:transparent!important;border-color:transparent!important;opacity:1!important;visibility:visible!important;filter:none!important;text-shadow:none!important');
+  rule('#conv .cv-input #cv-ta::placeholder,#conv .cv-input textarea::placeholder','color:'+muted+'!important;-webkit-text-fill-color:'+muted+'!important;opacity:1!important');
+  rule('#conv .cv-input #cv-plus,#conv .cv-input #cv-kao,#conv .cv-input #cv-mic:not(.rec),#conv .cv-input #cv-send:not(.stop),#conv .cv-input .sec-ic:not(.on)','position:relative;z-index:1;color:'+muted+'!important;visibility:visible!important;opacity:1!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important');
+  rule('#conv .cv-input #cv-plus svg,#conv .cv-input #cv-kao svg,#conv .cv-input #cv-mic:not(.rec) svg,#conv .cv-input #cv-send:not(.stop) svg','stroke:currentColor!important;filter:none!important;opacity:1!important');
+  // Opaque native themed text bubbles do not need any backdrop layer at all.
+  var C=G+':not(.ib-theme-hascustombubble) #cv-msgs ';
+  s+=C+'.m:not(.bs-msg),'+C+'.m.bs-msg .bs-seg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;filter:none!important}';
+  // Some low/mid performance profiles kept visible rows as blank placeholder layers
+  // on Android keyboard resize; repaint these native rows normally for this theme.
+  // Preserve existing avatar slot and image; don't add avatars where the app chose not to show one.
+  rule('#cv-msgs .mrow.hasava .m-avaslot','position:relative;z-index:2;flex-shrink:0;visibility:visible!important;opacity:1!important');
+  rule('#cv-msgs .mrow.hasava .m-avaslot .ava,#cv-msgs .mrow.hasava .m-avaslot .m-ava,#cv-msgs .mrow.hasava .m-avaslot img','visibility:visible!important;opacity:1!important;filter:none!important');
+  rule('#cv-msgs .mrow-head .mh-ava,#cv-msgs .mrow-head .mh-ava img','visibility:visible!important;opacity:1!important;filter:none!important');
+ });
+ return s;
+}
 function themeCss(){
  var s='body[data-ib-theme]{--ib-felt-l:'+feltLayers(false)+';--ib-felt-d:'+feltLayers(true)+';--ib-felt-bl:'+feltLayers(false,0.45)+';--ib-felt-bd:'+feltLayers(true,0.45)+'}'
   +'@keyframes ibThemeSway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}}'
   +'@media(prefers-reduced-motion:reduce){body[data-ib-theme] .think.tk-live .think-t::before{animation:none}}'
   +'#ib-theme-deco{position:fixed;right:8px;bottom:calc(104px + var(--sab,0px));z-index:6;display:none;gap:2px;pointer-events:none;opacity:.92;filter:drop-shadow(0 3px 6px rgba(40,30,20,.25))}'
   +'#ib-theme-deco svg{width:40px;height:40px}'
-  +'body.on-conv[data-ib-theme="candy"] #ib-theme-deco,body.on-conv[data-ib-theme="mist"] #ib-theme-deco{display:flex}'
+  +'body.on-conv[data-ib-theme="candy"] #ib-theme-deco,body.on-conv[data-ib-theme="mist"] #ib-theme-deco,body.on-conv[data-ib-theme="ribbon"] #ib-theme-deco{display:flex}'
   /* font atmosphere: latin display accents only, never message text,
      and never over the pixel font when she has it on */
   +'body[data-ib-theme="mist"]:not(.ib-font-pixel) .sc-t,body[data-ib-theme="mist"]:not(.ib-font-pixel) .dw-en{font-family:"Snell Roundhand","Segoe Script","Brush Script MT",cursive;letter-spacing:.02em}'
@@ -1767,6 +1930,8 @@ function themeCss(){
   var t=THEMES[id];if(!t.light)return;
   s+=variantCss(id,t,'light')+variantCss(id,t,'dark');
  });
+ if(THEMES.ribbon.tail)s+=ribbonCss(); /* tail switch: bubble tails + pearl bows */
+ s+=ribbonGlobalCss()+ribbonChatSafeCss();
  return s;
 }
 var styleEl=null,decoEl=null,cardEl=null;
@@ -1782,7 +1947,15 @@ function syncBg(){
   if(b&&/(#conv::before|body::before|--bgimg)/.test(b.textContent||''))has=true;
   if(document.body&&document.body.style&&document.body.style.getPropertyValue('--bgimg'))has=true;
  }catch(e){}
- if(document.body)document.body.classList.toggle('ib-theme-hasbg',has);
+ if(document.body){
+  document.body.classList.toggle('ib-theme-hasbg',has);
+  var hc=false;
+  ['ib-bublab-css','ib-blpf-css'].forEach(function(k){
+   var e=document.getElementById(k),c=e&&e.textContent||'';
+   if(/(?:\.m(?:[.:\s{]|$)|\.bs-seg(?:[.:\s{]|$))/.test(c))hc=true;
+  });
+  document.body.classList.toggle('ib-theme-hascustombubble',hc);
+ }
  return has;
 }
 var bgObs=null;
@@ -2202,7 +2375,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1-png1';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1-png1-ribbon2';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
