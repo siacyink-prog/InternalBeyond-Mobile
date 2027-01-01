@@ -752,6 +752,13 @@ function fixSide(sels,clsL,clsD,user,key){
 }
 function fixBubbles(){
  try{
+  // ribbon3: built-in themes set explicit bubble text colours; sampling
+  // their gradient bubbles here flipped dmp-fix-* text colour on a 400ms
+  // poll as the first visible bubble changed. Custom scheme keeps fix.
+  if(document.body&&document.body.hasAttribute('data-ib-theme')&&!document.body.classList.contains('ib-theme-hascustombubble')){
+   ['dmp-fix-a','dmp-fix-a-dark','dmp-fix-u','dmp-fix-u-dark'].forEach(function(c){document.body.classList.remove(c)});
+   return;
+  }
   fixSide(['#cv-msgs .m.bs-msg .bs-seg','#cv-msgs .m:not(.user)'],'dmp-fix-a','dmp-fix-a-dark',false,'a');
   fixSide(['#cv-msgs .m.user.bs-msg .bs-seg','#cv-msgs .m.user'],'dmp-fix-u','dmp-fix-u-dark',true,'u');
  }catch(e){}
@@ -1603,7 +1610,7 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-/* ---- ib-theme v35 + thbg1 + ribbon2 (珍珠缎带 by 灯灯, cleaned: thbg1 gate restored, no wall/scrim overrides, no content-visibility off, no transition kill): built-in theme switcher (Settings > Visual) ----
+/* ---- ib-theme v35 + thbg1 + ribbon3 (珍珠缎带 by 灯灯, cleaned: thbg1 gate restored, no wall/scrim overrides, no content-visibility off, no transition kill): built-in theme switcher (Settings > Visual) ----
    Theme = base layer only. Priority, highest first:
      her own background (per-TA / chatBg / siteBg / skin bgimg) >
      custom bubble scheme / Bubble Lab (all !important) >
@@ -1781,14 +1788,19 @@ function ribbonCss(){
   var tile=svgUri(satinTile(d)),stroke=d?'#AF8296':'#C7A3B1';
   out+=B+'{--ib-satin:'+tile+';--glass:'+v.card+';--panel:'+v.card+';--glass-line:'+v.line+';--panel-line:'+v.line+';--line:'+v.line+';--soft:'+ (d?'rgba(102,72,89,.24)':'rgba(224,190,204,.25)')+';--tx3:'+ (d?'#BFA0B2':'#987583')+';--gold:'+(d?'#D6B8AA':'#AA837E')+'}';
   out+=NB+' #conv::after,'+NB+' #cv-fogbg::after{background-image:linear-gradient(180deg,transparent,'+v.fog+');background-size:cover}';
-  out+=B+' .set-card,'+B+' .card{background-image:var(--ib-satin);background-size:12px 12px;border:1px solid '+v.line+';box-shadow:inset 0 0 0 3px '+(d?'rgba(255,235,242,.035)':'rgba(255,255,255,.66)')+',0 4px 18px '+(d?'rgba(12,4,14,.19)':'rgba(126,83,105,.10)')+'}';
+  // ribbon3 anti-flicker: base colour matches theme (no blue-grey flash
+  // while #conv slides in), wall layers pinned to 100lvh so keyboard
+  // resize does not recompute cover / repaint the full-screen image.
+  out+=B+'{background-color:'+v.sheet+'}'+B+' #conv{background-color:'+v.sheet+'}';
+  out+=B+' #conv::before,'+B+' #conv::after{height:100lvh;bottom:auto}';
+  out+=B+' .set-card,'+B+' .card{background-image:var(--ib-satin);background-size:12px 12px;border:1px solid '+v.line+';box-shadow:inset 0 0 0 3px '+(d?'rgba(255,235,242,.035)':'rgba(255,255,255,.66)')+',0 2px 8px '+(d?'rgba(12,4,14,.19)':'rgba(126,83,105,.10)')+'}';
   out+=B+' .cv-input{background-image:var(--ib-satin);background-size:12px 12px;border:1px solid '+v.line+';border-radius:22px;box-shadow:inset 0 0 0 3px '+(d?'rgba(245,221,233,.05)':'rgba(255,255,255,.6)')+'}';
   ['ai','user'].forEach(function(side){
    var u=side==='user',fill=u?v.bubUser:v.bubAi,edge=u?(d?'#B48699':'#794A60'):stroke;
    var base=CB+' #cv-msgs .m'+(u?'.user':':not(.user)');
    var q=base+':not(.bs-msg)',r=base+'.bs-msg .bs-seg';
    // Preserve normal message/segment sizing, but let tiny ornaments sit outside.
-   out+=q+','+r+'{position:relative;overflow:visible;padding:5px 10px 6px!important;line-height:1.42!important;min-width:0!important;width:auto;background-image:linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%,rgba(255,255,255,.06))!important;border:1px solid '+edge+'!important;box-shadow:0 3px 10px rgba(99,55,75,.13),inset 0 0 0 2px '+fill+',inset 0 0 0 3px '+(u?'rgba(255,245,249,.36)':v.line)+'}';
+   out+=q+','+r+'{position:relative;overflow:visible;padding:5px 10px 6px!important;line-height:1.42!important;min-width:0!important;width:auto;background-image:linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%,rgba(255,255,255,.06))!important;border:1px solid '+edge+'!important;box-shadow:inset 0 0 0 2px '+fill+',inset 0 0 0 3px '+(u?'rgba(255,245,249,.36)':v.line)+'}';
    // Single outside tail per message; segmented messages use their last segment.
    if(u){
     var U=CB+' #cv-msgs .m.user',tone=d?'#FFF3F6':v.bubUserTx;
@@ -1804,7 +1816,7 @@ function ribbonCss(){
   out+=B+' .think-b{border-left:2px dotted '+v.line+'}';
  });
  out+='#ib-theme-set .th-row .th-opt{flex:1 1 calc(50% - 4px);min-width:0}';
- out+='body.on-conv[data-ib-theme="ribbon"] #ib-theme-deco{display:flex}body[data-ib-theme="ribbon"] #ib-theme-deco svg{width:28px;height:28px}body[data-ib-theme="ribbon"] #ib-theme-deco{right:16px;bottom:calc(158px + var(--sab,0px));opacity:.78}';
+ out+='body[data-ib-theme="ribbon"] #ib-theme-deco{filter:none}body.on-conv[data-ib-theme="ribbon"] #ib-theme-deco{display:flex}body[data-ib-theme="ribbon"] #ib-theme-deco svg{width:28px;height:28px}body[data-ib-theme="ribbon"] #ib-theme-deco{right:16px;bottom:calc(158px + var(--sab,0px));opacity:.78}';
  out+='@media(prefers-reduced-motion:reduce){body[data-ib-theme="ribbon"] .think.tk-live .think-t::before{animation:none}}';
  return out;
 }
@@ -1826,9 +1838,10 @@ function ribbonGlobalCss(){
   s+=G+'{'+Object.keys(token).map(function(k){return '--'+k+':'+token[k]+'!important'}).join(';')+'}';
   function sel(q){return q.split(',').map(function(x){return G+' '+x.trim()}).join(',')}
   function rule(q,decl){s+=sel(q)+'{'+decl+'}'}
-  // Global wallpaper was hidden behind the old user background blur / blue scrim.
-  s+=G+'::before,'+G+'.ib-sub::before,'+G+' #conv::before,'+G+' #cv-fogbg::before{filter:none!important;transform:translateZ(0)!important;background-size:cover!important;background-position:center!important}';
-  var satin='background-color:'+white+'!important;background-image:'+texture+',linear-gradient(150deg,'+shine+',transparent 65%)!important;background-size:12px 12px,100% 100%!important;background-repeat:repeat,no-repeat!important;border-color:'+edge+'!important;box-shadow:0 5px 18px '+sh+',inset 0 0 0 2px '+shine+'!important';
+  // ribbon3: no wall overrides. Native body::before is already fixed
+  // 100lvh; forcing filter/transform/size on every wall layer made
+  // enter-chat / keyboard / page-switch repaint full-screen layers.
+  var satin='background-color:'+white+'!important;background-image:'+texture+',linear-gradient(150deg,'+shine+',transparent 65%)!important;background-size:12px 12px,100% 100%!important;background-repeat:repeat,no-repeat!important;border-color:'+edge+'!important;box-shadow:0 2px 8px '+sh+',inset 0 0 0 2px '+shine+'!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important';
   rule('#topbar.glass,#dock.glass,.cv-head.glass,.cv-input.glass,.sub-head.glass,.sub-foot.glass,#gl-selbar.glass,#cv-selbar.glass,#kao-panel.glass,.ma-head,.ca-head,.brv-top-m,#mini-pw.glass',satin+';color:'+ink+'!important');
   rule('#drawer,.sheet:not(#ib-gz0),#dlg:not(#ib-gz0),.cvd-panel,.bsd-panel,.tp-panel',satin+';color:'+v.tx+'!important');
   // Panels have an embroidered bottom edge. Keep their measured geometry and in-app hit targets intact.
@@ -1872,7 +1885,7 @@ function ribbonGlobalCss(){
   rule('#ib-bl-ov,#ib-sx-ov','background:linear-gradient(160deg,'+v.sheet+','+soft+')!important;color:'+v.tx+'!important');
   rule('#ib-bl-ov .blx-hd,#ib-sx-ov .blx-hd,.blx-tabs',satin);
  });
- s+='html.ib-ribbon-chrome{background:#F6E9EE!important}html.ib-ribbon-chrome.ib-ribbon-dark{background:#352833!important}';
+ s+='html:has(>body[data-ib-theme="ribbon"]){background:#F6E9EE}html:has(>body[data-ib-theme="ribbon"].theme-infernal){background:#352833}';
  return s;
 }
 function ribbonChatSafeCss(){
@@ -1881,8 +1894,7 @@ function ribbonChatSafeCss(){
   var d=mode==='dark',v=THEMES.ribbon[mode],G='html body[data-ib-theme="ribbon"]'+(d?'.theme-infernal':':not(.theme-infernal)');
   var c=d?'#F5E7EF':'#49333F',muted=d?'#D3B1C4':'#8E667C',surface=d?'#392B35':'#FFF8F7';
   function rule(q,x){s+=q.split(',').map(function(k){return G+' '+k.trim()}).join(',')+'{'+x+'}'}
-  // No duplicate fixed wall layers behind the onscreen keyboard.
-  rule('#conv::before,#cv-fogbg::before','transform:none!important;filter:none!important');
+  // ribbon3: conv wall layers untouched here; height stabilised in ribbonCss.
   // The native input had a special no-backdrop rule for a reason. Use a solid surface,
   // never a translucent compositor above the textarea or native send/mic buttons.
   rule('#conv .cv-input.glass','background:'+surface+'!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:isolate;transform:none!important;transition:none!important;filter:none!important');
@@ -1948,13 +1960,15 @@ function syncBg(){
   if(document.body&&document.body.style&&document.body.style.getPropertyValue('--bgimg'))has=true;
  }catch(e){}
  if(document.body){
-  document.body.classList.toggle('ib-theme-hasbg',has);
+  // ribbon3: only touch classes on real change; the 2s poll + head
+  // observer must not flip layers / repaint when nothing changed.
+  if(syncBg._h!==has){syncBg._h=has;document.body.classList.toggle('ib-theme-hasbg',has)}
   var hc=false;
   ['ib-bublab-css','ib-blpf-css'].forEach(function(k){
    var e=document.getElementById(k),c=e&&e.textContent||'';
    if(/(?:\.m(?:[.:\s{]|$)|\.bs-seg(?:[.:\s{]|$))/.test(c))hc=true;
   });
-  document.body.classList.toggle('ib-theme-hascustombubble',hc);
+  if(syncBg._c!==hc){syncBg._c=hc;document.body.classList.toggle('ib-theme-hascustombubble',hc)}
  }
  return has;
 }
@@ -2375,7 +2389,7 @@ print("ib-imgedit.js in site:", (SITE / "ib-imgedit.js").exists())
 
 swp = SITE / "ib-sw.js"
 sw = swp.read_text(encoding="utf-8")
-sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1-png1-ribbon2';", sw, count=1)
+sw = re.sub(r"const IB_CACHE='[^']*';", "const IB_CACHE='ib-cache-v11-sync1-img1-tc9-stk30-fs4-dmp35-blg4-up23-flk1-hx1-thbg1-felt1-ph1-felt2-dl1-full1-png1-ribbon3';", sw, count=1)
 anchor = "  if(u.origin!==self.location.origin)return;"
 assert anchor in sw, "SW anchor missing"
 if "/sync/" not in sw:
